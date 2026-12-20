@@ -72,7 +72,7 @@ Every PR runs all of these checks except `db:migrate`.
   | `release/*` | `develop` | `main` and `develop` |
   | `hotfix/*` | `main` | `main` and `develop` |
 
-- Merge your own PR once it works. Get one teammate's review for migrations, access rules, or code that changes money or stock.
+- Every PR to `main` or `develop` needs Jamir's approval. Pushing new commits clears it. Call out migrations, access rules, and code that changes money or stock.
 - Rules for coding agents are in [AGENTS.md](AGENTS.md).
 
 ---
