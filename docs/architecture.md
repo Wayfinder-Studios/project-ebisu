@@ -1,6 +1,6 @@
 # Architecture
 
-**Status:** Agreed 2026-12-20. The agreed schema is in [`schema.dbml`](schema.dbml) ([diagram](https://dbdiagram.io/d/6b277d90458fa74b31121c36)). Scope and business rules live in [`function-list.md`](function-list.md).
+**Status:** Agreed 2026-12-20. The schema is in `src/db/schema/`, with a readable copy in [`schema.dbml`](schema.dbml) ([diagram](https://dbdiagram.io/d/6b277d90458fa74b31121c36)). Scope and business rules live in [`function-list.md`](function-list.md).
 
 Ebisu is one Next.js app, organized by feature, with one Postgres database.
 
