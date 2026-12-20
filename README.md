@@ -26,7 +26,7 @@ docs/
 └── design-spec.md          # UI notes (draft)
 ```
 
-Schema diagram: [dbdiagram.io](https://dbdiagram.io/d/6b277d90458fa74b31121c36), updated from `schema.dbml` on merge to `main`. Once coding starts, `src/db/schema/` is the source.
+Schema diagram: [dbdiagram.io](https://dbdiagram.io/d/6b277d90458fa74b31121c36), updated from `schema.dbml` on merge to `main`. The source is `src/db/schema/`; a test fails if the two differ.
 
 ---
 
@@ -39,6 +39,25 @@ Details and code rules are in [docs/architecture.md](docs/architecture.md).
 - **Database:** Supabase (PostgreSQL), accessed through Drizzle
 - **Auth:** Supabase Auth with Google OAuth only (every account starts as a Buyer)
 - **Storage:** Cloudflare R2 (private bucket for payment screenshots via presigned URLs, public bucket for product and shop images)
+
+---
+
+## Running It
+
+Needs Node 22.14 or newer.
+
+1. `npm install`
+2. Copy `.env.example` to `.env.local` and fill it in. Ask a teammate for the dev values; never commit them.
+3. `npm run dev`, then open http://localhost:3000
+
+| Command | What it does |
+|---|---|
+| `npm test` | Runs the tests. No database needed. |
+| `npm run lint`, `npm run typecheck` | Checks the code |
+| `npm run db:generate` | Creates a migration after a schema change |
+| `npm run db:migrate` | Applies migrations to the database in `.env.local` |
+
+Every PR runs all of these checks except `db:migrate`.
 
 ---
 

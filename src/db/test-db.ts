@@ -1,0 +1,30 @@
+import { PGlite } from "@electric-sql/pglite";
+import { sql } from "drizzle-orm";
+import { drizzle } from "drizzle-orm/pglite";
+import { migrate } from "drizzle-orm/pglite/migrator";
+import * as schema from "./schema";
+
+/** A fresh in-memory Postgres with every migration applied. For tests only. */
+export async function createTestDb() {
+  const client = new PGlite();
+  // Supabase provides this table in real databases.
+  await client.exec("create schema auth; create table auth.users (id uuid primary key)");
+  const db = drizzle(client, { schema });
+  await migrate(db, { migrationsFolder: "./drizzle" });
+
+  let people = 0;
+  return {
+    db,
+    async addUser() {
+      const id = crypto.randomUUID();
+      await db.execute(sql`insert into auth.users values (${id})`);
+      await db.insert(schema.profiles).values({ id, email: `user${++people}@example.com`, name: "Test User" });
+      return id;
+    },
+    async addShop() {
+      const id = crypto.randomUUID();
+      await db.insert(schema.shops).values({ id, slug: id, name: "Test Shop" });
+      return id;
+    },
+  };
+}
