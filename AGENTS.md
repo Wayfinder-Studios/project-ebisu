@@ -1,8 +1,11 @@
 # Agent rules
 
-Read `docs/function-list.md` before working. It defines V1 scope, roles and business rules.
+Before working, read:
+- `docs/function-list.md`: V1 scope, roles and business rules.
+- `docs/architecture.md`: stack, folder structure and code rules. Follow them.
+- `docs/schema.dbml`: the agreed schema, including the CHECK rules in its notes. Once `src/db/schema/` exists, that is the source; update `schema.dbml` in the same PR.
 
-**The architecture is not finalized.** Don't invent folder structures, code layers or conventions, and don't scaffold the app, unless the user asks. Once decided, the architecture rules go in this file.
+The foundation (app setup, schema, sign-in) comes first. Don't start features before it's merged.
 
 ## Scope
 - Build only what the function list describes. Section 6 lists what is out of V1.

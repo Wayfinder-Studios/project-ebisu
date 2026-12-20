@@ -1,0 +1,205 @@
+// Ebisu V1 schema, agreed 2026-12-20.
+// Diagram: https://dbdiagram.io/d/6b277d90458fa74b31121c36 (updated from this file on merge to main).
+// Edit this file, not the diagram: changes made on the website get overwritten.
+// Once src/db/schema exists, that is the source. Update this file in the same PR.
+//
+// Money is stored in centavos (integer). Times are timestamptz.
+// Row-level security is on for every table, with no policies.
+
+Enum member_role {
+  owner
+  staff
+}
+
+Enum product_status {
+  draft
+  live
+  closed
+  archived
+}
+
+Enum preorder_status {
+  open
+  proceeding
+  ready
+  cancelled
+}
+
+Enum order_status {
+  pending
+  paid
+  rejected
+  cancelled
+}
+
+Enum payment_method {
+  transfer
+  cash
+}
+
+Table profiles {
+  id uuid [pk, note: 'Same id as auth.users']
+  email text [not null, unique, note: 'From Google, lowercase']
+  name text [not null]
+  mobile text
+  is_admin boolean [not null, default: false]
+  created_at timestamptz [not null, default: `now()`]
+}
+
+Table shops {
+  id uuid [pk, default: `gen_random_uuid()`]
+  slug text [not null, unique]
+  name text [not null]
+  description text
+  logo_key text
+  banner_key text
+  is_active boolean [not null, default: true]
+  created_at timestamptz [not null, default: `now()`]
+}
+
+Table shop_members {
+  shop_id uuid [not null]
+  user_id uuid [not null]
+  role member_role [not null]
+  invited_by uuid [not null]
+  invited_at timestamptz [not null, default: `now()`]
+  accepted_at timestamptz [note: 'Empty = still invited, no access yet']
+
+  indexes {
+    (shop_id, user_id) [pk]
+    user_id
+  }
+
+  Note: 'Declining, cancelling or removing deletes the row. Past actions still point to the profile. Lock the shop row when removing or demoting an owner, so the last one always stays.'
+}
+
+Table payment_providers {
+  id uuid [pk, default: `gen_random_uuid()`]
+  name text [not null]
+  normalized_name text [not null, unique, note: 'Lowercase, no spaces or punctuation']
+  is_active boolean [not null, default: true]
+}
+
+Table payment_accounts {
+  id uuid [pk, default: `gen_random_uuid()`]
+  shop_id uuid [not null]
+  provider_id uuid [not null]
+  account_name text [not null]
+  account_number text [not null]
+  archived_at timestamptz
+  created_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    shop_id
+  }
+}
+
+Table products {
+  id uuid [pk, default: `gen_random_uuid()`]
+  shop_id uuid [not null]
+  name text [not null]
+  description text
+  image_keys jsonb [not null, default: `'[]'`, note: 'List of R2 keys in display order; first is the cover']
+  status product_status [not null, default: 'draft']
+  deadline_at timestamptz [note: 'Set = pre-order. Checkout refuses orders after it; no job needed']
+  preorder_status preorder_status [note: 'CHECK: set only when deadline_at is set']
+  moq integer [note: 'Staff-only, for the whole product. CHECK > 0']
+  custom_fields jsonb [not null, default: `'[]'`, note: 'List of {id, label, required}']
+  created_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    (shop_id, status)
+  }
+}
+
+Table product_variants {
+  id uuid [pk, default: `gen_random_uuid()`]
+  product_id uuid [not null]
+  size text
+  color text
+  price_centavos integer [not null, note: 'CHECK >= 0']
+  stock integer [note: 'Empty = unlimited. CHECK >= 0']
+  is_active boolean [not null, default: true]
+
+  indexes {
+    (product_id, size, color) [unique, note: 'NULLS NOT DISTINCT']
+  }
+
+  Note: 'Every product has at least one variant. A product without options has one with no size or color.'
+}
+
+// One order has exactly one payment, so payment details live on the order.
+Table orders {
+  id uuid [pk, note: 'Created by the checkout form, so a double tap cannot create two orders']
+  shop_id uuid [not null]
+  buyer_id uuid [not null]
+  pickup_code text [not null, unique]
+  status order_status [not null]
+  method payment_method [not null]
+  total_centavos integer [not null, note: 'CHECK >= 0. Computed by the server']
+
+  payment_account_id uuid
+  provider_id uuid [note: 'Copied from the account']
+  paid_to_name text [note: 'Copied, so editing the account keeps history correct']
+  paid_to_number text [note: 'Copied']
+  reference text [note: 'As typed by the buyer']
+  reference_normalized text [note: 'Uppercase, no spaces or dashes']
+  screenshot_key text
+
+  decided_by uuid [note: 'Who verified, rejected, cancelled or took the cash']
+  decided_at timestamptz
+  reject_reason text [note: 'CHECK: required when rejected']
+  created_at timestamptz [not null, default: `now()`]
+
+  indexes {
+    (provider_id, reference_normalized) [unique, note: 'Only WHERE status IN (pending, paid)']
+    (shop_id, created_at)
+    (buyer_id, created_at)
+  }
+
+  Note: 'CHECK: transfer orders need account, provider, paid_to, reference and screenshot; cash orders have none of them.'
+}
+
+Table order_items {
+  id uuid [pk, default: `gen_random_uuid()`]
+  order_id uuid [not null]
+  variant_id uuid [not null]
+  product_id uuid [not null]
+  product_name text [not null, note: 'Copied at order time']
+  variant_label text [not null, note: 'Copied at order time']
+  unit_price_centavos integer [not null, note: 'Copied at order time']
+  quantity integer [not null, note: 'CHECK > 0']
+  custom_values jsonb [not null, default: `'[]'`, note: 'List of {label, value}. Different names = separate lines']
+
+  picked_up_at timestamptz
+  picked_up_by uuid
+
+  refund_due_at timestamptz [note: 'Set when a pre-order is cancelled (or on verify, if it already was), or the shop chooses to refund. Blocks hand-out']
+  refunded_at timestamptz
+  refunded_by uuid
+  refund_note text
+
+  indexes {
+    order_id
+    product_id
+    variant_id
+  }
+}
+
+Ref: shop_members.shop_id > shops.id
+Ref: shop_members.user_id > profiles.id
+Ref: shop_members.invited_by > profiles.id
+Ref: payment_accounts.shop_id > shops.id
+Ref: payment_accounts.provider_id > payment_providers.id
+Ref: products.shop_id > shops.id
+Ref: product_variants.product_id > products.id
+Ref: orders.shop_id > shops.id
+Ref: orders.buyer_id > profiles.id
+Ref: orders.payment_account_id > payment_accounts.id
+Ref: orders.provider_id > payment_providers.id
+Ref: orders.decided_by > profiles.id
+Ref: order_items.order_id > orders.id
+Ref: order_items.variant_id > product_variants.id
+Ref: order_items.product_id > products.id
+Ref: order_items.picked_up_by > profiles.id
+Ref: order_items.refunded_by > profiles.id
