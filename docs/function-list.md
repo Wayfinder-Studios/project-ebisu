@@ -14,7 +14,7 @@ Ebisu helps student organizations at Visayas State University sell merch. It cov
 
 This list defines V1 scope, roles and business rules. It is not a backlog, screen list or schema.
 
-- Keep function IDs `EB-001`–`EB-023` stable when reorganizing headings. Issues and PRs reference them.
+- Keep function IDs `EB-001`–`EB-023` stable when reorganizing headings. The task sheet and PRs reference them.
 - A function may appear on several screens; it is defined once here. A row does not require its own screen or API route.
 - The schema lives in `supabase/migrations/` as runnable SQL once coding starts, not in Markdown.
 - Anything not listed here is out of scope for V1 (see section 6).
@@ -156,12 +156,10 @@ Decided out, so it doesn't creep back:
 |---|---|
 | 2026-11-15 | Replaced the SRS v2.12 and schema doc with this function list. The old docs stay in git history. |
 | 2026-11-15 | Roles are Buyer, Shop Staff, Shop Owner (superset of Staff) and Admin. |
-| 2026-11-15 | Storage moves to Supabase Storage (public + private buckets); Cloudflare R2 is dropped. |
-| 2026-11-15 | Duplicate reference numbers show a warning; staff decide. |
 | 2026-11-15 | Pickup code is created at checkout and shown once the order is Paid. |
-| 2026-11-18 | Storage is Cloudflare R2 (private + public buckets); replaces the 2026-11-15 Supabase Storage decision. |
+| 2026-11-18 | Storage is Cloudflare R2 (private + public buckets). |
 | 2026-11-18 | Payment providers are shared platform-wide and separate from shop payment accounts. Only Admin manages the list (EB-023); Owners request missing providers outside the app. |
-| 2026-11-18 | Duplicate reference numbers are blocked per provider across all accounts and shops; replaces the 2026-11-15 warning decision. |
+| 2026-11-18 | Duplicate reference numbers are blocked per provider across all accounts and shops. |
 | 2026-11-18 | Sign-in is Google OAuth only. All accounts start as Buyers; Owner/Staff are invited onto existing accounts. |
 | 2026-11-18 | All pages require sign-in; no guest browsing. |
 | 2026-11-18 | Cash orders cover pre-orders as well as booth sales (EB-013 renamed Record cash order). |
