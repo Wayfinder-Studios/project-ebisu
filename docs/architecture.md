@@ -53,7 +53,7 @@ Create a folder or file only when it has something in it.
 
 - Change the Drizzle schema, generate the migration, read the SQL, then commit both.
 - Update `docs/schema.dbml` in the same PR. Merging to `main` updates the diagram. Don't edit the schema on dbdiagram.io; the next sync overwrites it. Moving tables around there is fine.
-- If someone else's migration merges first: pull `main`, delete your unmerged migration, and generate it again.
+- If someone else's migration merges first: pull `develop`, delete your unmerged migration, and generate it again.
 - Supabase's pooled connection needs `prepare: false`.
 
 ## Tests

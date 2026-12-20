@@ -19,7 +19,7 @@ The foundation (app setup, schema, sign-in) comes first. Don't start features be
 - Never reset or delete data in a shared database unless the user asks.
 
 ## Shipping
-- Branch from `main`. Put the function ID in the PR title: `EB-007 checkout`.
+- Use gitflow: `hotfix/*` branches from `main`; `feature/*`, `fix/*`, `refactor/*` and `release/*` branch from `develop`. Open the PR against the branch you started from, except `release/*`, which goes to `main`. Merge releases and hotfixes back into `develop`. Put the function ID in the PR title: `EB-007 checkout`.
 - Never credit an AI tool as a contributor: no `Co-Authored-By` lines in commits, no "Generated with" lines in PRs.
 - Report what you tested and what you didn't.
 - Say so in the PR if it touches migrations, access rules, money or stock. Those need one teammate's review.
