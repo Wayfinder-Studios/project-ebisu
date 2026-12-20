@@ -1,0 +1,23 @@
+# Updates https://dbdiagram.io/d/6b277d90458fa74b31121c36 when the schema changes on main.
+name: Sync diagram
+on:
+  push:
+    branches: [main]
+    paths: [docs/schema.dbml]
+  workflow_dispatch:
+permissions:
+  contents: read
+concurrency: sync-diagram
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - run: npm install -g --ignore-scripts dbdiagram@0.9.0
+      - run: dbdiagram push
+        env:
+          DBDIAGRAM_TOKEN: ${{ secrets.DBDIAGRAM_TOKEN }}

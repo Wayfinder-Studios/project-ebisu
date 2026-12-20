@@ -21,20 +21,22 @@ Every user must be signed in; there is no guest access.
 AGENTS.md                  # Rules for coding agents (CLAUDE.md points here)
 docs/
 ├── function-list.md        # V1 scope: roles, functions (EB-xxx), business rules
+├── architecture.md         # Stack, folder structure, code rules
+├── schema.dbml             # Database schema (agreed V1)
 └── design-spec.md          # UI notes (draft)
 ```
 
-The database schema lives in `supabase/migrations/` once coding starts.
+Schema diagram: [dbdiagram.io](https://dbdiagram.io/d/6b277d90458fa74b31121c36), updated from `schema.dbml` on merge to `main`. Once coding starts, `src/db/schema/` is the source.
 
 ---
 
 ## Tech Stack
 
-Current choices. The project architecture (folder structure, code layers, data access) is **not finalized yet**.
+Details and code rules are in [docs/architecture.md](docs/architecture.md).
 
 - **Frontend / Framework:** Next.js (App Router), TypeScript, TailwindCSS
 - **Hosting:** Vercel (Free Tier)
-- **Backend & Database:** Supabase (PostgreSQL with Row Level Security, Triggers & Atomic Functions)
+- **Database:** Supabase (PostgreSQL), accessed through Drizzle
 - **Auth:** Supabase Auth with Google OAuth only (every account starts as a Buyer)
 - **Storage:** Cloudflare R2 (private bucket for payment screenshots via presigned URLs, public bucket for product and shop images)
 

@@ -1,0 +1,9 @@
+{
+  "dbml": {
+    "entry": "./docs/schema.dbml"
+  },
+  "diagram": {
+    "id": "6b277d90458fa74b31121c36",
+    "workspaceId": ""
+  }
+}

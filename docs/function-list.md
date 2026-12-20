@@ -1,6 +1,6 @@
 # Project Ebisu — Lean Function List
 
-**Version:** 1.1 · **Date:** 2026-11-18 · **Status:** Agreed V1 scope. Replaces the SRS (`project-spec.md`) and the schema doc (`database-schema.md`).
+**Version:** 1.2 · **Date:** 2026-12-20 · **Status:** Agreed V1 scope. Replaces the SRS (`project-spec.md`) and the schema doc (`database-schema.md`).
 
 ## 1. Purpose and boundaries
 
@@ -16,7 +16,7 @@ This list defines V1 scope, roles and business rules. It is not a backlog, scree
 
 - Keep function IDs `EB-001`–`EB-023` stable when reorganizing headings. The task sheet and PRs reference them.
 - A function may appear on several screens; it is defined once here. A row does not require its own screen or API route.
-- The schema lives in `supabase/migrations/` as runnable SQL once coding starts, not in Markdown.
+- The stack and code rules live in [`architecture.md`](architecture.md). The schema lives in `src/db/schema/` once coding starts.
 - Anything not listed here is out of scope for V1 (see section 6).
 
 ## 2. Roles and access
@@ -72,17 +72,17 @@ Roles follow a normal selling platform, not student-org positions. Org titles (P
 
 | ID | Function | Users | Description / scope |
 |---|---|---|---|
-| EB-010 | Manage products | Staff | Add, edit and archive products: name, description, photos, price, variants, optional stock per variant (empty = pre-order/unlimited), optional deadline and MOQ (internal target, staff-only), optional custom fields for buyers to fill in. Variants that already have orders can be deactivated, not deleted. |
-| EB-011 | Update pre-order progress | Staff | Shop-side view of each pre-order: paid units vs MOQ (overall and per variant), pending unpaid units, and time to deadline. Staff decide; nothing happens automatically. After the deadline: **Proceed** or **Cancel**. Cancel marks paid orders Refund due. Later mark the product **Ready for pickup** so buyers see it on their orders. |
+| EB-010 | Manage products | Staff | Add, edit and archive products: name, description, photos, variants (each with its own price and optional stock; empty = pre-order/unlimited), optional deadline and one MOQ per product (internal target, staff-only), optional custom fields for buyers to fill in. Variants that already have orders can be deactivated, not deleted. |
+| EB-011 | Update pre-order progress | Staff | Shop-side view of each pre-order: total paid units vs the product's MOQ, paid units per variant, pending unpaid units, and time to deadline. Staff decide; nothing happens automatically. After the deadline: **Proceed** or **Cancel**. Cancel marks that product's lines in paid orders Refund due; other lines in the same order are unaffected. Later mark the product **Ready for pickup** so buyers see it on their orders. |
 
 ### Orders and payments
 
 | ID | Function | Users | Description / scope |
 |---|---|---|---|
-| EB-012 | Verify or reject transfer payment | Staff | Queue of pending orders showing screenshot, reference number, amount, destination account and buyer. Verify → Paid. Reject needs a reason and returns stock. Duplicate reference numbers for the same provider never reach this queue (blocked at EB-007). |
+| EB-012 | Verify or reject transfer payment | Staff | Queue of pending orders showing screenshot, reference number, amount, destination account and buyer. Verify → Paid. If the order contains a pre-order that was cancelled in the meantime, staff still verify the payment and that line goes straight to Refund due. Reject needs a reason and returns stock. Duplicate reference numbers for the same provider never reach this queue (blocked at EB-007). |
 | EB-013 | Record cash order | Staff | Take cash for in-stock items at the booth **or for a pre-order**: pick products, variants, quantities and custom fields, find the buyer's account by email, take cash. Creates the order directly as Paid with a pickup code, reduces stock and records who took the cash. In-stock lines can be handed out right away (EB-016); pre-order lines are picked up once the product is Ready for pickup. |
 | EB-014 | Cancel order | Staff | Cancel an order that was never paid (e.g. buyer never sent money). Returns stock. |
-| EB-015 | Mark refunded | Staff | For orders in Refund due (or a paid order the shop chooses to refund): record that the money was returned outside the app, with an optional note. |
+| EB-015 | Mark refunded | Staff | For order lines in Refund due (or paid lines the shop chooses to refund): record that the money was returned outside the app, with an optional note. Refunds cover whole lines. Lines that are Refund due or Refunded can't be handed out. |
 | EB-016 | Hand out items | Staff | Look up a pickup code, see items and custom fields, mark each line picked up. Records who and when. A line already picked up shows who released it and cannot be released again. |
 | EB-017 | View payment history | Staff | Every payment for the shop: date, buyer, amount, method (transfer/cash), destination account, verified/recorded by, and status. Filter by date, method, account and staff. Export CSV. |
 | EB-018 | View and export orders | Staff | Orders per product with variant and custom-field details. Export CSV of the order list and size/variant counts for the supplier. |
@@ -109,12 +109,12 @@ These are business meanings, not a requirement for one database enum each.
 | Record | States | Rules |
 |---|---|---|
 | Shop | Active / Deactivated | Only Active shops appear in the catalog. |
-| Membership | Invited / Active / Removed | Invite is one-time. At least one Active Owner per shop. |
+| Membership | Invited / Active | Declining, cancelling or removing deletes the membership; what the person did stays on record. Invite is one-time. At least one Active Owner per shop. |
 | Product | Draft / Live / Closed / Archived | Live products are buyable. Closed = deadline passed or sales stopped. Archived hides it but keeps orders. |
 | Pre-order progress | Open / Proceeding / Ready for pickup / Cancelled | Only for products with a deadline. Set by EB-011. |
 | Order | Pending payment / Paid / Rejected / Cancelled | Transfer orders start Pending payment; cash orders (in-stock or pre-order) start Paid. Rejected and Cancelled return stock once and are final; the buyer can simply order again. |
-| Order refund | — / Refund due / Refunded | Independent of Order status. Refund due comes from a cancelled pre-order. |
-| Order line pickup | Not picked up / Picked up | Order is **Completed** when every line is picked up (calculated, not stored). |
+| Order line refund | — / Refund due / Refunded | Per line, independent of Order status. Comes from a cancelled pre-order or the shop's choice. |
+| Order line pickup | Not picked up / Picked up | Order is **Completed** when every line that isn't refunded or due for refund is picked up (calculated, not stored). An order with no such lines left shows as refunded, not Completed. |
 | Payment provider | Active / Retired | Shared by all shops, managed only by Admin. |
 | Payment account | Active / Archived | Belongs to one shop and one provider. Archived accounts are hidden from checkout only. |
 
@@ -132,7 +132,7 @@ Keep these. They are small and prevent real damage.
 - **Image uploads:** JPG/PNG/WebP only (no SVG), with a size limit.
 - **CSV exports:** escape cells that start with `=`, `+`, `-` or `@` so spreadsheets don't run them as formulas.
 - **Who did what:** verify, reject, cash order, refund and pickup each record the staff member and time.
-- **Shop isolation:** staff only see and change their own shop's data (row-level security).
+- **Shop isolation:** staff only see and change their own shop's data. The server checks shop membership on every read and write.
 
 ## 6. Not in V1
 
@@ -144,7 +144,7 @@ Decided out, so it doesn't creep back:
 - Treasurer/Cashier/Volunteer roles, custom permissions
 - Buyer-facing MOQ progress, automatic MOQ evaluation, override windows, refund queues
 - Reservation timers and auto-expiry of unpaid orders
-- Payment gateways (PayMongo, Xendit…), installments, partial refunds
+- Payment gateways (PayMongo, Xendit…), installments, refunds of part of a line
 - Email notifications for order status or invitations (buyers check EB-008; invites show in-app)
 - Email/password or email-link sign-in; guest browsing or guest checkout
 - Platform analytics dashboard
@@ -164,5 +164,8 @@ Decided out, so it doesn't creep back:
 | 2026-11-18 | All pages require sign-in; no guest browsing. |
 | 2026-11-18 | Cash orders cover pre-orders as well as booth sales (EB-013 renamed Record cash order). |
 | 2026-11-18 | MOQ is a staff-only target shown in EB-011; buyers never see it. |
+| 2026-12-20 | Price is set per variant. MOQ is set per product, with paid counts shown per variant. |
+| 2026-12-20 | Refunds are tracked per order line, so cancelling one pre-order doesn't refund the rest of the order. |
+| 2026-12-20 | Payments still pending when a pre-order is cancelled are verified as usual, then marked Refund due. |
 
 **Implementation details, not scope questions:** pickup code format, CSV column layout, max product photos, presigned URL lifetime, and whether invitations expire.
