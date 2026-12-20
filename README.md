@@ -18,6 +18,7 @@ Every user must be signed in; there is no guest access.
 ## Documentation
 
 ```
+AGENTS.md                  # Rules for coding agents (CLAUDE.md points here)
 docs/
 ├── function-list.md        # V1 scope: roles, functions (EB-xxx), business rules
 └── design-spec.md          # UI notes (draft)
@@ -27,7 +28,9 @@ The database schema lives in `supabase/migrations/` once coding starts.
 
 ---
 
-## Tech Stack & Infrastructure
+## Tech Stack
+
+Current choices. The project architecture (folder structure, code layers, data access) is **not finalized yet**.
 
 - **Frontend / Framework:** Next.js (App Router), TypeScript, TailwindCSS
 - **Hosting:** Vercel (Free Tier)
@@ -37,22 +40,12 @@ The database schema lives in `supabase/migrations/` once coding starts.
 
 ---
 
-## Engineering & Tracking Workflow
+## How We Work
 
-To keep code, documentation, and task tracking strictly synchronized:
-
-1. **Task Intake:**
-   - Tasks and features are created via [GitHub Issue Forms](.github/ISSUE_TEMPLATE/task.yml).
-   - Every issue references the function ID it implements (e.g., `EB-007`).
-2. **Project Board Tracking:**
-   - Issues route automatically to the Organization Kanban Board (`To Do` -> `In Progress` -> `In Review` -> `Done`).
-   - Tagged with custom fields for **Epic / Feature**, **Priority**, and **Estimate**.
-3. **Automated PR Closure:**
-   - When submitting Pull Requests, reference the issue in the description:
-     ```markdown
-     Closes #12
-     ```
-   - Merging the PR will automatically transition the issue to `Done`.
+- Tasks, owners, status and bugs live in the team's Google Sheet, not in this repo.
+- Branch from `main`, keep PRs small, and put the function ID in the title (e.g. `EB-007 checkout`).
+- Merge your own PR once it works. Get one teammate's review for migrations, access rules, or code that changes money or stock.
+- Rules for coding agents are in [AGENTS.md](AGENTS.md).
 
 ---
 
