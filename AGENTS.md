@@ -17,6 +17,7 @@ Read `docs/function-list.md` before working. It defines V1 scope, roles and busi
 
 ## Shipping
 - Branch from `main`. Put the function ID in the PR title: `EB-007 checkout`.
+- Never credit an AI tool as a contributor: no `Co-Authored-By` lines in commits, no "Generated with" lines in PRs.
 - Report what you tested and what you didn't.
 - Say so in the PR if it touches migrations, access rules, money or stock. Those need one teammate's review.
 - Tasks are tracked in the team's Google Sheet. Don't add task lists, trackers or meeting notes to this repo.
