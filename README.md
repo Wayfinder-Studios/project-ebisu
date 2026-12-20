@@ -64,7 +64,14 @@ Every PR runs all of these checks except `db:migrate`.
 ## How We Work
 
 - Tasks, owners, status and bugs live in the team's Google Sheet, not in this repo.
-- Branch from `main`, keep PRs small, and put the function ID in the title (e.g. `EB-007 checkout`).
+- We use gitflow. Keep PRs small, and put the function ID in the title (e.g. `EB-007 checkout`).
+
+  | Branch | Starts from | Merges into |
+  |---|---|---|
+  | `feature/*`, `fix/*`, `refactor/*` | `develop` | `develop` |
+  | `release/*` | `develop` | `main` and `develop` |
+  | `hotfix/*` | `main` | `main` and `develop` |
+
 - Merge your own PR once it works. Get one teammate's review for migrations, access rules, or code that changes money or stock.
 - Rules for coding agents are in [AGENTS.md](AGENTS.md).
 
