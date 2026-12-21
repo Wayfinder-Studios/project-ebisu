@@ -12,7 +12,7 @@ Ebisu is one Next.js app, organized by feature, with one Postgres database.
 | Hosting | Vercel |
 | Database | Supabase Postgres: one dev project, one production |
 | Queries and migrations | Drizzle, latest stable release (not the 1.0 release candidate) |
-| Sign-in | Supabase Auth, Google only |
+| Sign-in | Supabase Auth, Google only (password sign-in for test accounts in development only) |
 | Files | Cloudflare R2: private bucket for payment screenshots, public bucket for images |
 | UI and validation | Tailwind, shadcn/ui, Zod |
 | Tests | Vitest with PGlite (in-memory Postgres, no Docker) |

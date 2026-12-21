@@ -1,6 +1,6 @@
 # Project Ebisu — Lean Function List
 
-**Version:** 1.2 · **Date:** 2026-12-20 · **Status:** Agreed V1 scope. Replaces the SRS (`project-spec.md`) and the schema doc (`database-schema.md`).
+**Version:** 1.3 · **Date:** 2026-12-21 · **Status:** Agreed V1 scope. Replaces the SRS (`project-spec.md`) and the schema doc (`database-schema.md`).
 
 ## 1. Purpose and boundaries
 
@@ -53,7 +53,7 @@ Roles follow a normal selling platform, not student-org positions. Org titles (P
 
 | ID | Function | Users | Description / scope |
 |---|---|---|---|
-| EB-001 | Sign in and sign out | Everyone | Google sign-in (Supabase Auth, Google OAuth). The first sign-in creates the account as a Buyer. No passwords, no email links. Required before any page except the sign-in page. |
+| EB-001 | Sign in and sign out | Everyone | Google sign-in (Supabase Auth, Google OAuth). The first sign-in creates the account as a Buyer. No passwords, no email links. Development only: test accounts can sign in with a password on the dev project; never in production. Required before any page except the sign-in page. |
 | EB-002 | Edit own profile | Signed-in users | Name and mobile number (name prefilled from Google). Email comes from Google and is not edited here. |
 | EB-003 | Accept shop invitation | Invited person | Pending invitations show in-app for the invited account. Accept to join the shop with the invited role, or decline. An invitation works once and can be cancelled by an Owner before use. |
 
@@ -146,7 +146,7 @@ Decided out, so it doesn't creep back:
 - Reservation timers and auto-expiry of unpaid orders
 - Payment gateways (PayMongo, Xendit…), installments, refunds of part of a line
 - Email notifications for order status or invitations (buyers check EB-008; invites show in-app)
-- Email/password or email-link sign-in; guest browsing or guest checkout
+- Email/password or email-link sign-in for real users (test accounts in development only, see EB-001); guest browsing or guest checkout
 - Platform analytics dashboard
 - Per-variant images, image galleries beyond a few product photos
 
