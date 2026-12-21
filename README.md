@@ -50,6 +50,8 @@ Needs Node 22.14 or newer.
 2. Copy `.env.example` to `.env.local` and fill it in. Ask a teammate for the dev values; never commit them.
 3. `npm run dev`, then open http://localhost:3000
 
+**Test accounts.** With `DEV_PASSWORD_SIGNIN=true` in `.env.local`, the sign-in page also shows a password form. Create the accounts in the dev Supabase project under Authentication > Users > Add user (tick Auto Confirm User). Email sign-in is on in the dev project only; never turn it on in production, and never set this flag on Vercel.
+
 | Command | What it does |
 |---|---|
 | `npm test` | Runs the tests. No database needed. |
