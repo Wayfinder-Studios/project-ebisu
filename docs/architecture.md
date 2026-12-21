@@ -14,7 +14,7 @@ Ebisu is one Next.js app, organized by feature, with one Postgres database.
 | Queries and migrations | Drizzle, latest stable release (not the 1.0 release candidate) |
 | Sign-in | Supabase Auth, Google only (password sign-in for test accounts in development only) |
 | Files | Cloudflare R2: private bucket for payment screenshots, public bucket for images |
-| UI and validation | Tailwind, shadcn/ui, Zod |
+| UI and validation | Tailwind, shadcn/ui (Base UI, `base-nova` style, Lucide icons), Zod 4 |
 | Tests | Vitest with PGlite (in-memory Postgres, no Docker) |
 
 Not used: tRPC, a client state library, a separate API, realtime, a monorepo.
@@ -33,7 +33,8 @@ src/
     schema/         Drizzle tables
     index.ts        database client
   server/           sign-in and access checks, R2
-  components/ui/    shared UI
+  components/ui/    shared UI; add shadcn components with `npx shadcn add <name>`
+  lib/utils.ts      `cn()` for joining class names
 drizzle/            generated migrations
 ```
 
