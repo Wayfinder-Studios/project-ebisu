@@ -22,7 +22,7 @@ The foundation (app setup, schema, sign-in) comes first. Don't start features be
 - Use gitflow: `hotfix/*` branches from `main`; `feature/*`, `fix/*`, `refactor/*` and `release/*` branch from `develop`. Open the PR against the branch you started from, except `release/*`, which goes to `main`. Merge releases and hotfixes back into `develop`. Put the function ID in the PR title: `EB-007 checkout`.
 - Never credit an AI tool as a contributor: no `Co-Authored-By` lines in commits, no "Generated with" lines in PRs.
 - Report what you tested and what you didn't.
-- Say so in the PR if it touches migrations, access rules, money or stock. Every PR to `main` or `develop` needs approval from Jamir, Xyryll or Dohn.
+- Say so in the PR if it touches migrations, access rules, money or stock. Every PR to `main` or `develop` needs approval from Jamir, Xyryll, Dohn or the project account (`projectebisumail-prog`).
 - Tasks are tracked in the team's Google Sheet. Don't add task lists, trackers or meeting notes to this repo.
 
 <!-- BEGIN:nextjs-agent-rules -->
