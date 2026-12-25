@@ -72,7 +72,7 @@ Every PR runs all of these checks except `db:migrate`.
   | `release/*` | `develop` | `main` and `develop` |
   | `hotfix/*` | `main` | `main` and `develop` |
 
-- Every PR to `main` or `develop` needs approval from Jamir or Xyryll. Pushing new commits clears it. Call out migrations, access rules, and code that changes money or stock.
+- Every PR to `main` or `develop` needs approval from Jamir, Xyryll or Dohn. Pushing new commits clears it. Call out migrations, access rules, and code that changes money or stock.
 - Rules for coding agents are in [AGENTS.md](AGENTS.md).
 
 ---
