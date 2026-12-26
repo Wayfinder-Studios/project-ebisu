@@ -11,6 +11,7 @@ The foundation (app setup, schema, sign-in) comes first. Don't start features be
 - Build only what the function list describes. Section 6 lists what is out of V1.
 - If a task conflicts with the function list, ask. Don't silently change either one.
 - Keep changes to the task at hand. Don't refactor or reformat unrelated code.
+- Keep code comments rare and to one short line. Only explain a why or a risk the code can't show, never what it does.
 
 ## Safety
 - Follow the safeguards in section 5 of the function list. They are not optional.
@@ -19,7 +20,7 @@ The foundation (app setup, schema, sign-in) comes first. Don't start features be
 - Never reset or delete data in a shared database unless the user asks.
 
 ## Shipping
-- Use gitflow: `hotfix/*` branches from `main`; `feature/*`, `fix/*`, `refactor/*` and `release/*` branch from `develop`. Open the PR against the branch you started from, except `release/*`, which goes to `main`. Merge releases and hotfixes back into `develop`. Put the function ID in the PR title: `EB-007 checkout`.
+- Use gitflow: `hotfix/*` branches from `main`; `feature/*`, `fix/*`, `refactor/*` and `release/*` branch from `develop`. Open the PR against the branch you started from, except `release/*`, which goes to `main`. Merge releases and hotfixes back into `develop`. Title PRs `type(task ID): brief description`, e.g. `feature(T-04): order rules`, and fill in `.github/pull_request_template.md` for the body.
 - Never credit an AI tool as a contributor: no `Co-Authored-By` lines in commits, no "Generated with" lines in PRs.
 - Report what you tested and what you didn't.
 - Say so in the PR if it touches migrations, access rules, money or stock. Every PR to `main` or `develop` needs approval from Jamir, Xyryll, Dohn or the project account (`projectebisumail-prog`).

@@ -66,7 +66,7 @@ Every PR runs all of these checks except `db:migrate`.
 ## How We Work
 
 - Tasks, owners, status and bugs live in the team's Google Sheet, not in this repo.
-- We use gitflow. Keep PRs small, and put the function ID in the title (e.g. `EB-007 checkout`).
+- We use gitflow. Keep PRs small, and title them `type(task ID): brief description` (e.g. `feature(T-04): order rules`).
 
   | Branch | Starts from | Merges into |
   |---|---|---|
