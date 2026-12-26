@@ -23,7 +23,7 @@ docs/
 ├── function-list.md        # V1 scope: roles, functions (EB-xxx), business rules
 ├── architecture.md         # Stack, folder structure, code rules
 ├── schema.dbml             # Database schema (agreed V1)
-└── design-spec.md          # UI notes (draft)
+└── design-spec.md          # Design tokens and UI/UX guide
 ```
 
 Schema diagram: [dbdiagram.io](https://dbdiagram.io/d/6b277d90458fa74b31121c36), updated from `schema.dbml` on merge to `main`. The source is `src/db/schema/`; a test fails if the two differ.
