@@ -2,7 +2,7 @@ import { eq } from "drizzle-orm";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { orderItems, orders, products, productVariants } from "@/db/schema";
 import { createTestDb } from "@/db/test-db";
-import { returnStock, takeStock } from "./order-rules";
+import { createPickupCode, returnStock, takeStock } from "./order-rules";
 
 let t: Awaited<ReturnType<typeof createTestDb>>;
 let shopId: string, productId: string;
@@ -22,6 +22,12 @@ async function stockOf(variantId: string) {
   const [variant] = await t.db.select().from(productVariants).where(eq(productVariants.id, variantId));
   return variant.stock;
 }
+
+it("makes different, easy-to-read pickup codes", () => {
+  const codes = Array.from({ length: 1000 }, createPickupCode);
+  for (const code of codes) expect(code).toMatch(/^[A-HJKMNP-Z2-9]{8}$/);
+  expect(new Set(codes).size).toBe(1000);
+});
 
 describe("takeStock", () => {
   it("reduces stock down to zero, then refuses", async () => {

@@ -1,3 +1,4 @@
+import { randomInt } from "node:crypto";
 import { and, eq, gte, isNull, or, sql } from "drizzle-orm";
 import type { Db } from "@/db";
 import { orderItems, productVariants } from "@/db/schema";
@@ -6,6 +7,13 @@ export class OrderError extends Error {
   constructor(readonly code: "out_of_stock") {
     super(code);
   }
+}
+
+// No 0/O or 1/I/L, which are easy to misread.
+const CODE_CHARACTERS = "ABCDEFGHJKMNPQRSTUVWXYZ23456789";
+
+export function createPickupCode() {
+  return Array.from({ length: 8 }, () => CODE_CHARACTERS[randomInt(CODE_CHARACTERS.length)]).join("");
 }
 
 /** Call inside a transaction, so a sold-out line undoes the others. */
