@@ -14,7 +14,7 @@ const extensions: Record<ImageType, string> = {
 };
 
 export class ImageError extends Error {
-  constructor(readonly code: "invalid_image" | "invalid_key" | "missing_image") {
+  constructor(readonly code: "invalid_image" | "invalid_key" | "missing_image" | "access_denied") {
     super(code);
   }
 }
