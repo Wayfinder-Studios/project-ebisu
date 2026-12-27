@@ -17,6 +17,18 @@ it("creates separate, isolated databases", async () => {
   expect(await second.db.select().from(profiles)).toHaveLength(0);
 });
 
+it("works when helpers are destructured", async () => {
+  const { addShop, addUser, addPaymentAccount, addOrder } = t;
+  const [shopId, buyerId] = [await addShop(), await addUser()];
+  const account = await addPaymentAccount(shopId);
+  const transferOrderId = await addOrder(shopId, buyerId, { overrides: { method: "transfer" } });
+  const cashOrderId = await addOrder(shopId, buyerId);
+
+  expect(account.providerId).toBeTruthy();
+  expect(transferOrderId).toBeTruthy();
+  expect(cashOrderId).toBeTruthy();
+});
+
 describe("addUser", () => {
   it("creates unique non-admin users by default", async () => {
     const [firstId, secondId] = [await t.addUser(), await t.addUser()];
