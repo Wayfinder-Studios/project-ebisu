@@ -146,4 +146,15 @@ describe("addVariant", () => {
     expect(new Set(rows.map((r) => r.size)).size).toBe(2);
     for (const row of rows) expect(row).toMatchObject({ productId, priceCentavos: 25000, stock: 5, isActive: true });
   });
+
+  it("applies variant overrides for sold-out, unlimited stock and custom price", async () => {
+    const productId = await t.addProduct(await t.addShop());
+    const soldOutId = await t.addVariant(productId, { size: "S", stock: 0, priceCentavos: 15000 });
+    const unlimitedId = await t.addVariant(productId, { size: "L", color: "Blue", stock: null, priceCentavos: 35000 });
+
+    const [soldOut] = await t.db.select().from(productVariants).where(eq(productVariants.id, soldOutId));
+    const [unlimited] = await t.db.select().from(productVariants).where(eq(productVariants.id, unlimitedId));
+    expect(soldOut).toMatchObject({ size: "S", stock: 0, priceCentavos: 15000 });
+    expect(unlimited).toMatchObject({ size: "L", color: "Blue", stock: null, priceCentavos: 35000 });
+  });
 });
