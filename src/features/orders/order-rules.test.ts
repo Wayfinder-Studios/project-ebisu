@@ -141,7 +141,6 @@ describe("createOrder", () => {
       overrides: {
         method: "transfer",
         paymentAccountId: other.id,
-        providerId: other.providerId,
         reference: "ABC123",
         referenceNormalized: "ABC123",
       },

@@ -1,5 +1,5 @@
 import { PGlite } from "@electric-sql/pglite";
-import { sql } from "drizzle-orm";
+import { eq, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
 import * as schema from "./schema";
@@ -88,14 +88,18 @@ export async function createTestDb() {
 
       let paymentFields: Partial<typeof schema.orders.$inferInsert> = {};
       if (method === "transfer") {
-        const account = options.overrides?.paymentAccountId ? undefined : await this.addPaymentAccount(shopId);
+        const account = options.overrides?.paymentAccountId
+          ? (await db.select().from(schema.paymentAccounts)
+            .where(eq(schema.paymentAccounts.id, options.overrides.paymentAccountId)))[0]
+          : await this.addPaymentAccount(shopId);
+        if (!account) throw new Error(`Payment account not found: ${options.overrides?.paymentAccountId}`);
         const ref = `REF${++references}`;
         paymentFields = {
           status: "pending",
-          paymentAccountId: account?.id,
-          providerId: account?.providerId,
-          paidToName: account?.accountName ?? "Org",
-          paidToNumber: account?.accountNumber ?? "0900",
+          paymentAccountId: account.id,
+          providerId: account.providerId,
+          paidToName: account.accountName,
+          paidToNumber: account.accountNumber,
           reference: ref,
           referenceNormalized: ref,
           screenshotKey: "key",

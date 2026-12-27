@@ -184,4 +184,20 @@ describe("addOrder", () => {
     expect(order.providerId).not.toBeNull();
     expect(order.referenceNormalized).not.toBeNull();
   });
+
+  it("copies provider and account details when paymentAccountId is passed", async () => {
+    const [shopId, buyerId] = [await t.addShop(), await t.addUser()];
+    const account = await t.addPaymentAccount(shopId, { accountName: "Real Name", accountNumber: "0999" });
+    const orderId = await t.addOrder(shopId, buyerId, {
+      overrides: { method: "transfer", paymentAccountId: account.id },
+    });
+
+    const [order] = await t.db.select().from(orders).where(eq(orders.id, orderId));
+    expect(order).toMatchObject({
+      paymentAccountId: account.id,
+      providerId: account.providerId,
+      paidToName: "Real Name",
+      paidToNumber: "0999",
+    });
+  });
 });
