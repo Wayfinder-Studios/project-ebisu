@@ -15,6 +15,7 @@ export async function createTestDb() {
   let people = 0;
   let providers = 0;
   let variants = 0;
+  let references = 0;
   return {
     db,
     async addUser(overrides: Partial<typeof schema.profiles.$inferInsert> = {}) {
@@ -71,5 +72,62 @@ export async function createTestDb() {
         .returning();
       return variant.id;
     },
+    async addOrder(
+      shopId: string,
+      buyerId: string,
+      options: {
+        items?: { variantId: string; productId: string; quantity?: number; unitPriceCentavos?: number }[];
+        overrides?: Partial<typeof schema.orders.$inferInsert>;
+      } = {},
+    ) {
+      const id = options.overrides?.id ?? crypto.randomUUID();
+      const method = options.overrides?.method ?? "cash";
+      const items = options.items ?? [];
+      const totalCentavos = options.overrides?.totalCentavos
+        ?? items.reduce((sum, item) => sum + (item.unitPriceCentavos ?? 25000) * (item.quantity ?? 1), 0);
+
+      let paymentFields: Partial<typeof schema.orders.$inferInsert> = {};
+      if (method === "transfer") {
+        const account = options.overrides?.paymentAccountId ? undefined : await this.addPaymentAccount(shopId);
+        const ref = `REF${++references}`;
+        paymentFields = {
+          status: "pending",
+          paymentAccountId: account?.id,
+          providerId: account?.providerId,
+          paidToName: account?.accountName ?? "Org",
+          paidToNumber: account?.accountNumber ?? "0900",
+          reference: ref,
+          referenceNormalized: ref,
+          screenshotKey: "key",
+        };
+      }
+
+      await db.insert(schema.orders).values({
+        id,
+        shopId,
+        buyerId,
+        pickupCode: id,
+        status: "paid",
+        method,
+        totalCentavos,
+        ...paymentFields,
+        ...options.overrides,
+      });
+
+      if (items.length > 0) {
+        await db.insert(schema.orderItems).values(items.map((item) => ({
+          orderId: id,
+          variantId: item.variantId,
+          productId: item.productId,
+          productName: "Test Product",
+          variantLabel: "M",
+          unitPriceCentavos: item.unitPriceCentavos ?? 25000,
+          quantity: item.quantity ?? 1,
+        })));
+      }
+      return id;
+    },
   };
 }
+
+export type TestDb = Awaited<ReturnType<typeof createTestDb>>;

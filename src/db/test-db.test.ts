@@ -1,7 +1,7 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { beforeAll, describe, expect, it } from "vitest";
 import { hasShopRole } from "@/server/shop-access";
-import { paymentAccounts, paymentProviders, products, productVariants, profiles, shopMembers, shops } from "./schema";
+import { orderItems, orders, paymentAccounts, paymentProviders, products, productVariants, profiles, shopMembers, shops } from "./schema";
 import { createTestDb } from "./test-db";
 
 let t: Awaited<ReturnType<typeof createTestDb>>;
@@ -156,5 +156,21 @@ describe("addVariant", () => {
     const [unlimited] = await t.db.select().from(productVariants).where(eq(productVariants.id, unlimitedId));
     expect(soldOut).toMatchObject({ size: "S", stock: 0, priceCentavos: 15000 });
     expect(unlimited).toMatchObject({ size: "L", color: "Blue", stock: null, priceCentavos: 35000 });
+  });
+});
+
+describe("addOrder", () => {
+  it("creates a valid paid cash order with items", async () => {
+    const [shopId, buyerId] = [await t.addShop(), await t.addUser()];
+    const productId = await t.addProduct(shopId);
+    const variantId = await t.addVariant(productId);
+    const orderId = await t.addOrder(shopId, buyerId, {
+      items: [{ variantId, productId, quantity: 2, unitPriceCentavos: 20000 }],
+    });
+
+    const [order] = await t.db.select().from(orders).where(eq(orders.id, orderId));
+    const items = await t.db.select().from(orderItems).where(eq(orderItems.orderId, orderId));
+    expect(order).toMatchObject({ id: orderId, shopId, buyerId, method: "cash", status: "paid", totalCentavos: 40000 });
+    expect(items).toMatchObject([{ variantId, productId, quantity: 2, unitPriceCentavos: 20000 }]);
   });
 });
