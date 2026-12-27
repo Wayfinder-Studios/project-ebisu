@@ -1,22 +1,18 @@
 import { beforeAll, expect, it } from "vitest";
-import { shopMembers } from "@/db/schema";
-import { createTestDb } from "@/db/test-db";
+import { createTestDb, type TestDb } from "@/db/test-db";
 import { hasShopRole } from "./shop-access";
 
-let t: Awaited<ReturnType<typeof createTestDb>>;
+let t: TestDb;
 let shop: string, otherShop: string, owner: string, staff: string, invited: string, otherStaff: string, buyer: string;
 
 beforeAll(async () => {
   t = await createTestDb();
   [shop, otherShop] = [await t.addShop(), await t.addShop()];
   [owner, staff, invited, otherStaff, buyer] = [await t.addUser(), await t.addUser(), await t.addUser(), await t.addUser(), await t.addUser()];
-  const acceptedAt = new Date();
-  await t.db.insert(shopMembers).values([
-    { shopId: shop, userId: owner, role: "owner", invitedBy: owner, acceptedAt },
-    { shopId: shop, userId: staff, role: "staff", invitedBy: owner, acceptedAt },
-    { shopId: shop, userId: invited, role: "owner", invitedBy: owner },
-    { shopId: otherShop, userId: otherStaff, role: "owner", invitedBy: otherStaff, acceptedAt },
-  ]);
+  await t.addMember(shop, owner, "owner");
+  await t.addMember(shop, staff, "staff", { invitedBy: owner });
+  await t.addMember(shop, invited, "owner", { invitedBy: owner, acceptedAt: null });
+  await t.addMember(otherShop, otherStaff, "owner");
 });
 
 it("lets owners do everything", async () => {

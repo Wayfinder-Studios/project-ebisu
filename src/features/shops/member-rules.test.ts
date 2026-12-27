@@ -1,21 +1,17 @@
 import { and, eq } from "drizzle-orm";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { profiles, shopMembers } from "@/db/schema";
-import { createTestDb } from "@/db/test-db";
+import { createTestDb, type TestDb } from "@/db/test-db";
 import { hasShopRole, type ShopRole } from "@/server/shop-access";
 import { acceptInvitation, changeRole, deleteInvitation, inviteMember, removeMember } from "./member-rules";
 
-let t: Awaited<ReturnType<typeof createTestDb>>;
+let t: TestDb;
 let shopId: string, owner: string, person: string;
 beforeAll(async () => { t = await createTestDb(); });
 beforeEach(async () => {
   [shopId, owner, person] = [await t.addShop(), await t.addUser(), await t.addUser()];
-  await addMember(owner, "owner");
+  await t.addMember(shopId, owner, "owner");
 });
-
-async function addMember(userId: string, role: ShopRole, shop = shopId) {
-  await t.db.insert(shopMembers).values({ shopId: shop, userId, role, invitedBy: owner, acceptedAt: new Date() });
-}
 
 async function invite(role: ShopRole = "staff") {
   const [{ email }] = await t.db.select().from(profiles).where(eq(profiles.id, person));
@@ -73,7 +69,7 @@ describe("invitations", () => {
 
 describe("members", () => {
   it("can be promoted, demoted and removed", async () => {
-    await addMember(person, "staff");
+    await t.addMember(shopId, person, "staff", { invitedBy: owner });
     await changeRole(t.db, shopId, person, "owner");
     expect(await roleOf(person)).toBe("owner");
     await changeRole(t.db, shopId, person, "staff");
@@ -83,8 +79,8 @@ describe("members", () => {
   });
 
   it("always include one owner, not counting staff, pending owners or other shops", async () => {
-    await addMember(await t.addUser(), "staff");
-    await addMember(person, "owner", await t.addShop());
+    await t.addMember(shopId, await t.addUser(), "staff", { invitedBy: owner });
+    await t.addMember(await t.addShop(), person, "owner", { invitedBy: owner });
     await invite("owner");
     await refused(removeMember(t.db, shopId, owner), "last_owner");
     await refused(changeRole(t.db, shopId, owner, "staff"), "last_owner");
@@ -108,7 +104,7 @@ describe("members", () => {
 
   it("of another shop are left alone", async () => {
     const otherShop = await t.addShop();
-    await addMember(person, "staff", otherShop);
+    await t.addMember(otherShop, person, "staff", { invitedBy: owner });
     await refused(changeRole(t.db, shopId, person, "owner"), "not_a_member");
     await refused(removeMember(t.db, shopId, person), "not_a_member");
     expect(await roleOf(person, otherShop)).toBe("staff");
