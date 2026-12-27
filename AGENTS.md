@@ -3,6 +3,7 @@
 Before working, read:
 - `docs/function-list.md`: V1 scope, roles and business rules.
 - `docs/architecture.md`: stack, folder structure and code rules. Follow them.
+- `docs/design-spec.md`: how screens look and behave. Read it before any UI work.
 - `docs/schema.dbml`: a readable copy of the schema. The source is `src/db/schema/`; update both in the same PR.
 
 The foundation (app setup, schema, sign-in) comes first. Don't start features before it's merged.
@@ -12,6 +13,28 @@ The foundation (app setup, schema, sign-in) comes first. Don't start features be
 - If a task conflicts with the function list, ask. Don't silently change either one.
 - Keep changes to the task at hand. Don't refactor or reformat unrelated code.
 - Keep code comments rare and to one short line. Only explain a why or a risk the code can't show, never what it does.
+
+## Code patterns
+Match the existing code. `src/features/orders/order-rules.ts` and its test are the reference.
+- **One path to trace:** page → action or `queries.ts` → rules file → database. Actions check access, validate input, call one rule, then redirect or return. Business logic lives in `<topic>-rules.ts`.
+- **Rules take `db` or `tx` as the first argument** and never import the database client, so tests can run them.
+- **Rules throw expected failures as the feature's error class with a fixed code**, e.g. `OrderError("out_of_stock")`. Actions catch known codes and return a message for the form. Let anything else throw.
+- **Never swallow an error.** If you catch an unexpected one, log what failed along with the error: `console.error("Could not save profile:", cause)`. Never log personal data, payment references or secrets.
+- **Name things for what they do:** `takeStock`, not `handleStock`. Files use kebab-case, with one action per file.
+- **Return early** instead of nesting. Add a helper only when it's reused or makes the caller easier to read.
+- **State what callers must guarantee** in one line above the function, e.g. "Call inside a transaction".
+- **Put tests beside the file** and name them as behavior: "refuses another shop's products". Check the error code, not only that it failed.
+
+## Frontend patterns
+Follow `docs/design-spec.md` for looks and page layouts.
+- **Pages stay thin:** check access, load data through `queries.ts`, and render components from `features/<name>/components/`. Move a component to `components/ui/` only when it's generic, with no feature logic.
+- **Server components by default.** Add `"use client"` only to the smallest piece that needs state, events or browser APIs. Pass it only the fields it shows, because props reach the browser.
+- **Don't fetch data in `useEffect` or copy props into state.** Work values out while rendering. Keep filters, search and tabs in the URL so a screen can be reloaded and shared.
+- **Forms call server actions.** Use `useActionState` to show the returned message beside the form and disable the button while pending. Browser checks are only for convenience; the server decides.
+- **Use shared components and design tokens:** `Button`, `Badge`, `bg-primary`, `text-destructive`. No raw colors such as `text-red-700`, and no one-off copies of shared components.
+- **Handle every state:** empty, pending, error and missing image.
+- **Keep it accessible:** real buttons and links, a label on every input, `role="alert"` on errors, and never color alone.
+- **Name components for what they show:** `PickupPass` in `pickup-pass.tsx`, one main component per file.
 
 ## Safety
 - Follow the safeguards in section 5 of the function list. They are not optional.
