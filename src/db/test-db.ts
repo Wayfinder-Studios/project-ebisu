@@ -131,15 +131,21 @@ export async function createTestDb() {
         };
       }
 
+      const status = options.overrides?.status ?? (method === "transfer" ? "pending" : "paid");
+      const decisionFields = status === "paid"
+        ? { decidedBy: options.overrides?.decidedBy ?? await this.addUser(), decidedAt: new Date() }
+        : {};
+
       await db.insert(schema.orders).values({
         id,
         shopId,
         buyerId,
         pickupCode: id,
-        status: "paid",
+        status,
         method,
         totalCentavos,
         ...paymentFields,
+        ...decisionFields,
         ...options.overrides,
       });
 

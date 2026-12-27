@@ -225,4 +225,17 @@ describe("addOrder", () => {
       paidToNumber: "0999",
     });
   });
+
+  it("sets decidedBy and decidedAt for paid orders and allows overriding decidedBy", async () => {
+    const [shopId, buyerId, staffId] = [await t.addShop(), await t.addUser(), await t.addUser()];
+    const defaultOrderId = await t.addOrder(shopId, buyerId);
+    const customOrderId = await t.addOrder(shopId, buyerId, { overrides: { decidedBy: staffId } });
+
+    const [defaultOrder] = await t.db.select().from(orders).where(eq(orders.id, defaultOrderId));
+    const [customOrder] = await t.db.select().from(orders).where(eq(orders.id, customOrderId));
+    expect(defaultOrder.decidedBy).not.toBeNull();
+    expect(defaultOrder.decidedAt).not.toBeNull();
+    expect(customOrder.decidedBy).toBe(staffId);
+    expect(customOrder.decidedAt).not.toBeNull();
+  });
 });
