@@ -64,4 +64,14 @@ describe("addMember", () => {
     expect(row.acceptedAt).not.toBeNull();
     expect(await hasShopRole(t.db, userId, shopId, "owner")).toBe(true);
   });
+
+  it("supports pending invitations", async () => {
+    const [shopId, ownerId, invitedId] = [await t.addShop(), await t.addUser(), await t.addUser()];
+    await t.addMember(shopId, invitedId, "staff", { invitedBy: ownerId, acceptedAt: null });
+
+    const [row] = await t.db.select().from(shopMembers)
+      .where(and(eq(shopMembers.shopId, shopId), eq(shopMembers.userId, invitedId)));
+    expect(row).toMatchObject({ shopId, userId: invitedId, role: "staff", invitedBy: ownerId, acceptedAt: null });
+    expect(await hasShopRole(t.db, invitedId, shopId, "staff")).toBe(false);
+  });
 });
