@@ -39,4 +39,5 @@ it("shows a private screenshot only to its buyer or that shop's staff", async ()
   expect(await screenshotForViewer(t.db, buyer, id)).toMatchObject({ key });
   expect(await screenshotForViewer(t.db, staff, id)).toMatchObject({ key });
   expect(await screenshotForViewer(t.db, otherStaff, id)).toBeNull();
+  expect(await screenshotForViewer(t.db, buyer, "not-an-id")).toBeNull();
 });
