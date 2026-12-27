@@ -15,10 +15,10 @@ export async function createTestDb() {
   let people = 0;
   return {
     db,
-    async addUser() {
-      const id = crypto.randomUUID();
+    async addUser(overrides: Partial<typeof schema.profiles.$inferInsert> = {}) {
+      const id = overrides.id ?? crypto.randomUUID();
       await db.execute(sql`insert into auth.users values (${id})`);
-      await db.insert(schema.profiles).values({ id, email: `user${++people}@example.com`, name: "Test User" });
+      await db.insert(schema.profiles).values({ id, email: `user${++people}@example.com`, name: "Test User", ...overrides });
       return id;
     },
     async addShop() {

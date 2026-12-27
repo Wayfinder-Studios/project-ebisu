@@ -1,4 +1,4 @@
-import { inArray } from "drizzle-orm";
+import { eq, inArray } from "drizzle-orm";
 import { beforeAll, describe, expect, it } from "vitest";
 import { profiles } from "./schema";
 import { createTestDb } from "./test-db";
@@ -24,5 +24,12 @@ describe("addUser", () => {
     expect(rows).toHaveLength(2);
     expect(new Set(rows.map((r) => r.email)).size).toBe(2);
     for (const row of rows) expect(row.isAdmin).toBe(false);
+  });
+
+  it("applies profile overrides", async () => {
+    const id = await t.addUser({ email: "admin@example.com", name: "Admin", isAdmin: true });
+    const [row] = await t.db.select().from(profiles).where(eq(profiles.id, id));
+
+    expect(row).toMatchObject({ id, email: "admin@example.com", name: "Admin", isAdmin: true });
   });
 });
