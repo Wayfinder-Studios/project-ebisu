@@ -165,13 +165,38 @@ describe("addOrder", () => {
     const productId = await t.addProduct(shopId);
     const variantId = await t.addVariant(productId);
     const orderId = await t.addOrder(shopId, buyerId, {
-      items: [{ variantId, productId, quantity: 2, unitPriceCentavos: 20000 }],
+      items: [{ variantId, quantity: 2, unitPriceCentavos: 20000 }],
     });
 
     const [order] = await t.db.select().from(orders).where(eq(orders.id, orderId));
     const items = await t.db.select().from(orderItems).where(eq(orderItems.orderId, orderId));
     expect(order).toMatchObject({ id: orderId, shopId, buyerId, method: "cash", status: "paid", totalCentavos: 40000 });
     expect(items).toMatchObject([{ variantId, productId, quantity: 2, unitPriceCentavos: 20000 }]);
+  });
+
+  it("reads product name, variant label and price from the variant and accepts item overrides", async () => {
+    const [shopId, buyerId] = [await t.addShop(), await t.addUser()];
+    const productId = await t.addProduct(shopId, { name: "Jersey" });
+    const variantId = await t.addVariant(productId, { size: "XL", color: "Green", priceCentavos: 15000 });
+    const refundDueAt = new Date();
+    const customValues = [{ label: "Jersey name", value: "CRUZ" }];
+    const orderId = await t.addOrder(shopId, buyerId, {
+      items: [{ variantId, quantity: 2, customValues, refundDueAt }],
+    });
+
+    const [order] = await t.db.select().from(orders).where(eq(orders.id, orderId));
+    const [item] = await t.db.select().from(orderItems).where(eq(orderItems.orderId, orderId));
+    expect(order.totalCentavos).toBe(30000);
+    expect(item).toMatchObject({
+      variantId,
+      productId,
+      productName: "Jersey",
+      variantLabel: "XL / Green",
+      unitPriceCentavos: 15000,
+      quantity: 2,
+      customValues,
+      refundDueAt,
+    });
   });
 
   it("creates a valid pending transfer order", async () => {

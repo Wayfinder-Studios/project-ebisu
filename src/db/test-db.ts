@@ -1,5 +1,5 @@
 import { PGlite } from "@electric-sql/pglite";
-import { eq, sql } from "drizzle-orm";
+import { eq, inArray, sql } from "drizzle-orm";
 import { drizzle } from "drizzle-orm/pglite";
 import { migrate } from "drizzle-orm/pglite/migrator";
 import * as schema from "./schema";
@@ -76,15 +76,40 @@ export async function createTestDb() {
       shopId: string,
       buyerId: string,
       options: {
-        items?: { variantId: string; productId: string; quantity?: number; unitPriceCentavos?: number }[];
+        items?: ({ variantId: string } & Partial<Omit<typeof schema.orderItems.$inferInsert, "id" | "orderId" | "variantId">>)[];
         overrides?: Partial<typeof schema.orders.$inferInsert>;
       } = {},
     ) {
       const id = options.overrides?.id ?? crypto.randomUUID();
       const method = options.overrides?.method ?? "cash";
-      const items = options.items ?? [];
+      const itemInputs = options.items ?? [];
+
+      let resolvedItems: (typeof schema.orderItems.$inferInsert)[] = [];
+      if (itemInputs.length > 0) {
+        const rows = await db
+          .select({ variant: schema.productVariants, product: schema.products })
+          .from(schema.productVariants)
+          .innerJoin(schema.products, eq(schema.products.id, schema.productVariants.productId))
+          .where(inArray(schema.productVariants.id, itemInputs.map((item) => item.variantId)));
+        const byVariant = new Map(rows.map((row) => [row.variant.id, row]));
+        resolvedItems = itemInputs.map((item) => {
+          const row = byVariant.get(item.variantId);
+          if (!row) throw new Error(`Variant not found: ${item.variantId}`);
+          const { variant, product } = row;
+          return {
+            orderId: id,
+            productId: product.id,
+            productName: product.name,
+            variantLabel: [variant.size, variant.color].filter(Boolean).join(" / "),
+            unitPriceCentavos: variant.priceCentavos,
+            quantity: 1,
+            ...item,
+          };
+        });
+      }
+
       const totalCentavos = options.overrides?.totalCentavos
-        ?? items.reduce((sum, item) => sum + (item.unitPriceCentavos ?? 25000) * (item.quantity ?? 1), 0);
+        ?? resolvedItems.reduce((sum, item) => sum + item.unitPriceCentavos * item.quantity, 0);
 
       let paymentFields: Partial<typeof schema.orders.$inferInsert> = {};
       if (method === "transfer") {
@@ -118,16 +143,8 @@ export async function createTestDb() {
         ...options.overrides,
       });
 
-      if (items.length > 0) {
-        await db.insert(schema.orderItems).values(items.map((item) => ({
-          orderId: id,
-          variantId: item.variantId,
-          productId: item.productId,
-          productName: "Test Product",
-          variantLabel: "M",
-          unitPriceCentavos: item.unitPriceCentavos ?? 25000,
-          quantity: item.quantity ?? 1,
-        })));
+      if (resolvedItems.length > 0) {
+        await db.insert(schema.orderItems).values(resolvedItems);
       }
       return id;
     },

@@ -60,12 +60,12 @@ describe("returnStock", () => {
     const buyerId = await t.addUser();
     const orderId = await t.addOrder(shopId, buyerId, {
       items: [
-        { variantId: limited, productId, quantity: 2 },
-        { variantId: limited, productId, quantity: 1 },
-        { variantId: unlimited, productId, quantity: 4 },
+        { variantId: limited, quantity: 2 },
+        { variantId: limited, quantity: 1 },
+        { variantId: unlimited, quantity: 4 },
       ],
     });
-    await t.addOrder(shopId, buyerId, { items: [{ variantId: limited, productId, quantity: 10 }] });
+    await t.addOrder(shopId, buyerId, { items: [{ variantId: limited, quantity: 10 }] });
 
     await returnStock(t.db, orderId);
     expect(await stockOf(limited)).toBe(3);
