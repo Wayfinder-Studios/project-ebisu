@@ -1,6 +1,6 @@
 import { eq, inArray } from "drizzle-orm";
 import { beforeAll, describe, expect, it } from "vitest";
-import { profiles } from "./schema";
+import { profiles, shops } from "./schema";
 import { createTestDb } from "./test-db";
 
 let t: Awaited<ReturnType<typeof createTestDb>>;
@@ -31,5 +31,16 @@ describe("addUser", () => {
     const [row] = await t.db.select().from(profiles).where(eq(profiles.id, id));
 
     expect(row).toMatchObject({ id, email: "admin@example.com", name: "Admin", isAdmin: true });
+  });
+});
+
+describe("addShop", () => {
+  it("creates active shops with unique slugs by default", async () => {
+    const [firstId, secondId] = [await t.addShop(), await t.addShop()];
+    const rows = await t.db.select().from(shops).where(inArray(shops.id, [firstId, secondId]));
+
+    expect(rows).toHaveLength(2);
+    expect(new Set(rows.map((r) => r.slug)).size).toBe(2);
+    for (const row of rows) expect(row.isActive).toBe(true);
   });
 });
