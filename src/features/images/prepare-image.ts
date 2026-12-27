@@ -3,8 +3,8 @@ import { MAX_IMAGE_BYTES } from "@/lib/image-policy";
 const SUPPORTED_TYPES = ["image/jpeg", "image/png", "image/webp"];
 
 export class ImagePreparationError extends Error {
-  constructor(readonly code: "unsupported_type" | "too_large" | "conversion_failed") {
-    super(code);
+  constructor(readonly code: "unsupported_type" | "too_large" | "conversion_failed", options?: ErrorOptions) {
+    super(code, options);
   }
 }
 
@@ -21,12 +21,12 @@ export async function prepareImage(file: File): Promise<File> {
 
   if (file.size < 1 || file.size > MAX_IMAGE_BYTES) throw new ImagePreparationError("too_large");
 
+  const { default: heic2any } = await import("heic2any");
   let converted: Blob | Blob[];
   try {
-    const { default: heic2any } = await import("heic2any");
     converted = await heic2any({ blob: file, toType: "image/jpeg", quality: 0.85 });
-  } catch {
-    throw new ImagePreparationError("conversion_failed");
+  } catch (cause) {
+    throw new ImagePreparationError("conversion_failed", { cause });
   }
 
   const jpeg = Array.isArray(converted) ? converted[0] : converted;
