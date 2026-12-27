@@ -96,4 +96,13 @@ describe("addPaymentAccount", () => {
     const [provider] = await t.db.select().from(paymentProviders).where(eq(paymentProviders.id, account.providerId));
     expect(saved).toMatchObject({ shopId, providerId: provider.id, archivedAt: null });
   });
+
+  it("links a payment account to an existing provider when providerId is passed", async () => {
+    const [shopA, shopB, providerId] = [await t.addShop(), await t.addShop(), await t.addProvider()];
+    const first = await t.addPaymentAccount(shopA, { providerId });
+    const second = await t.addPaymentAccount(shopB, { providerId });
+
+    expect(first.providerId).toBe(providerId);
+    expect(second.providerId).toBe(providerId);
+  });
 });
