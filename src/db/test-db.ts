@@ -54,7 +54,7 @@ export async function createTestDb() {
       const providerId = overrides.providerId ?? await this.addProvider();
       const [account] = await db
         .insert(schema.paymentAccounts)
-        .values({ shopId, providerId, accountName: "Org", accountNumber: "0900", ...overrides })
+        .values({ shopId, accountName: "Org", accountNumber: "0900", ...overrides, providerId })
         .returning();
       return account;
     },

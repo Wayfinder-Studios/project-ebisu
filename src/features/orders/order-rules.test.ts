@@ -89,7 +89,7 @@ describe("createOrder", () => {
   const savedOrders = () => t.db.select().from(orders).where(eq(orders.shopId, shopId));
 
   const addAccount = (ownerShop = shopId, providerId?: string) =>
-    t.addPaymentAccount(ownerShop, providerId ? { providerId } : undefined);
+    t.addPaymentAccount(ownerShop, { providerId });
   const transfer = (accountId: string, reference = "abc-123"): Input["payment"] =>
     ({ method: "transfer", accountId, reference, screenshotKey: "key" });
 

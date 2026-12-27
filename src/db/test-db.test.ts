@@ -105,6 +105,14 @@ describe("addPaymentAccount", () => {
     expect(first.providerId).toBe(providerId);
     expect(second.providerId).toBe(providerId);
   });
+
+  it("treats an explicit undefined providerId like an omitted one", async () => {
+    const shopId = await t.addShop();
+    const account = await t.addPaymentAccount(shopId, { providerId: undefined });
+
+    const [provider] = await t.db.select().from(paymentProviders).where(eq(paymentProviders.id, account.providerId));
+    expect(provider.id).toBe(account.providerId);
+  });
 });
 
 describe("addProduct", () => {
