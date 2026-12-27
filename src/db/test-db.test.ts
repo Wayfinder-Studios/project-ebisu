@@ -1,6 +1,7 @@
-import { eq, inArray } from "drizzle-orm";
+import { and, eq, inArray } from "drizzle-orm";
 import { beforeAll, describe, expect, it } from "vitest";
-import { profiles, shops } from "./schema";
+import { hasShopRole } from "@/server/shop-access";
+import { profiles, shopMembers, shops } from "./schema";
 import { createTestDb } from "./test-db";
 
 let t: Awaited<ReturnType<typeof createTestDb>>;
@@ -49,5 +50,18 @@ describe("addShop", () => {
     const [row] = await t.db.select().from(shops).where(eq(shops.id, id));
 
     expect(row).toMatchObject({ id, slug: "closed-org", name: "Closed Org", isActive: false });
+  });
+});
+
+describe("addMember", () => {
+  it("adds an accepted shop member by default", async () => {
+    const [shopId, userId] = [await t.addShop(), await t.addUser()];
+    await t.addMember(shopId, userId, "owner");
+
+    const [row] = await t.db.select().from(shopMembers)
+      .where(and(eq(shopMembers.shopId, shopId), eq(shopMembers.userId, userId)));
+    expect(row).toMatchObject({ shopId, userId, role: "owner" });
+    expect(row.acceptedAt).not.toBeNull();
+    expect(await hasShopRole(t.db, userId, shopId, "owner")).toBe(true);
   });
 });

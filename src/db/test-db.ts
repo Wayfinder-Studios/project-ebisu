@@ -26,5 +26,15 @@ export async function createTestDb() {
       await db.insert(schema.shops).values({ id, slug: id, name: "Test Shop", ...overrides });
       return id;
     },
+    async addMember(
+      shopId: string,
+      userId: string,
+      role: typeof schema.shopMembers.$inferInsert["role"],
+      overrides: Partial<typeof schema.shopMembers.$inferInsert> = {},
+    ) {
+      await db.insert(schema.shopMembers).values({
+        shopId, userId, role, invitedBy: userId, acceptedAt: new Date(), ...overrides,
+      });
+    },
   };
 }
