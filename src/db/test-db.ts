@@ -14,6 +14,7 @@ export async function createTestDb() {
 
   let people = 0;
   let providers = 0;
+  let variants = 0;
   return {
     db,
     async addUser(overrides: Partial<typeof schema.profiles.$inferInsert> = {}) {
@@ -62,6 +63,13 @@ export async function createTestDb() {
         .values({ shopId, name: "Test Product", status: "live", ...overrides })
         .returning();
       return product.id;
+    },
+    async addVariant(productId: string, overrides: Partial<typeof schema.productVariants.$inferInsert> = {}) {
+      const [variant] = await db
+        .insert(schema.productVariants)
+        .values({ productId, size: `S${++variants}`, priceCentavos: 25000, stock: 5, ...overrides })
+        .returning();
+      return variant.id;
     },
   };
 }

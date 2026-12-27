@@ -1,7 +1,7 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { beforeAll, describe, expect, it } from "vitest";
 import { hasShopRole } from "@/server/shop-access";
-import { paymentAccounts, paymentProviders, products, profiles, shopMembers, shops } from "./schema";
+import { paymentAccounts, paymentProviders, products, productVariants, profiles, shopMembers, shops } from "./schema";
 import { createTestDb } from "./test-db";
 
 let t: Awaited<ReturnType<typeof createTestDb>>;
@@ -133,5 +133,17 @@ describe("addProduct", () => {
       moq: 20,
       customFields,
     });
+  });
+});
+
+describe("addVariant", () => {
+  it("creates multiple variants for the same product without colliding", async () => {
+    const productId = await t.addProduct(await t.addShop());
+    const [firstId, secondId] = [await t.addVariant(productId), await t.addVariant(productId)];
+    const rows = await t.db.select().from(productVariants).where(inArray(productVariants.id, [firstId, secondId]));
+
+    expect(rows).toHaveLength(2);
+    expect(new Set(rows.map((r) => r.size)).size).toBe(2);
+    for (const row of rows) expect(row).toMatchObject({ productId, priceCentavos: 25000, stock: 5, isActive: true });
   });
 });
