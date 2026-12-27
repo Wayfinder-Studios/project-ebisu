@@ -60,6 +60,9 @@ Thumbs.db
 .turbo/
 *.tsbuildinfo
 
+# Local working notes and reports
+/.docs-priv/
+
 # dbdiagram layout (kept on the website)
 docs/*.dbdiagram
 
