@@ -173,4 +173,15 @@ describe("addOrder", () => {
     expect(order).toMatchObject({ id: orderId, shopId, buyerId, method: "cash", status: "paid", totalCentavos: 40000 });
     expect(items).toMatchObject([{ variantId, productId, quantity: 2, unitPriceCentavos: 20000 }]);
   });
+
+  it("creates a valid pending transfer order", async () => {
+    const [shopId, buyerId] = [await t.addShop(), await t.addUser()];
+    const orderId = await t.addOrder(shopId, buyerId, { overrides: { method: "transfer" } });
+
+    const [order] = await t.db.select().from(orders).where(eq(orders.id, orderId));
+    expect(order).toMatchObject({ id: orderId, shopId, buyerId, method: "transfer", status: "pending", screenshotKey: "key" });
+    expect(order.paymentAccountId).not.toBeNull();
+    expect(order.providerId).not.toBeNull();
+    expect(order.referenceNormalized).not.toBeNull();
+  });
 });
