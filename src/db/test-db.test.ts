@@ -1,6 +1,10 @@
-import { expect, it } from "vitest";
+import { inArray } from "drizzle-orm";
+import { beforeAll, describe, expect, it } from "vitest";
 import { profiles } from "./schema";
 import { createTestDb } from "./test-db";
+
+let t: Awaited<ReturnType<typeof createTestDb>>;
+beforeAll(async () => { t = await createTestDb(); });
 
 it("creates separate, isolated databases", async () => {
   const first = await createTestDb();
@@ -10,4 +14,15 @@ it("creates separate, isolated databases", async () => {
 
   expect(await first.db.select().from(profiles)).toHaveLength(1);
   expect(await second.db.select().from(profiles)).toHaveLength(0);
+});
+
+describe("addUser", () => {
+  it("creates unique non-admin users by default", async () => {
+    const [firstId, secondId] = [await t.addUser(), await t.addUser()];
+    const rows = await t.db.select().from(profiles).where(inArray(profiles.id, [firstId, secondId]));
+
+    expect(rows).toHaveLength(2);
+    expect(new Set(rows.map((r) => r.email)).size).toBe(2);
+    for (const row of rows) expect(row.isAdmin).toBe(false);
+  });
 });
