@@ -43,4 +43,11 @@ describe("addShop", () => {
     expect(new Set(rows.map((r) => r.slug)).size).toBe(2);
     for (const row of rows) expect(row.isActive).toBe(true);
   });
+
+  it("applies shop overrides", async () => {
+    const id = await t.addShop({ slug: "closed-org", name: "Closed Org", isActive: false });
+    const [row] = await t.db.select().from(shops).where(eq(shops.id, id));
+
+    expect(row).toMatchObject({ id, slug: "closed-org", name: "Closed Org", isActive: false });
+  });
 });

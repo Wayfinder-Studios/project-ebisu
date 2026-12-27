@@ -21,9 +21,9 @@ export async function createTestDb() {
       await db.insert(schema.profiles).values({ id, email: `user${++people}@example.com`, name: "Test User", ...overrides });
       return id;
     },
-    async addShop() {
-      const id = crypto.randomUUID();
-      await db.insert(schema.shops).values({ id, slug: id, name: "Test Shop" });
+    async addShop(overrides: Partial<typeof schema.shops.$inferInsert> = {}) {
+      const id = overrides.id ?? crypto.randomUUID();
+      await db.insert(schema.shops).values({ id, slug: id, name: "Test Shop", ...overrides });
       return id;
     },
   };
