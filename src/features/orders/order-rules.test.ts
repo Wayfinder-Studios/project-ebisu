@@ -1,22 +1,18 @@
 import { eq } from "drizzle-orm";
 import { beforeAll, beforeEach, describe, expect, it } from "vitest";
-import { orderItems, orders, paymentAccounts, paymentProviders, products, productVariants, shops } from "@/db/schema";
-import { createTestDb } from "@/db/test-db";
+import { orderItems, orders, paymentAccounts, products, productVariants, shops } from "@/db/schema";
+import { createTestDb, type TestDb } from "@/db/test-db";
 import { createOrder, createPickupCode, returnStock, takeStock } from "./order-rules";
 
-let t: Awaited<ReturnType<typeof createTestDb>>;
+let t: TestDb;
 let shopId: string, productId: string;
 beforeAll(async () => { t = await createTestDb(); });
 beforeEach(async () => {
   shopId = await t.addShop();
-  const [product] = await t.db.insert(products).values({ shopId, name: "Shirt", status: "live" }).returning();
-  productId = product.id;
+  productId = await t.addProduct(shopId, { name: "Shirt" });
 });
 
-async function addVariant(size: string, stock: number | null) {
-  const [variant] = await t.db.insert(productVariants).values({ productId, size, priceCentavos: 25000, stock }).returning();
-  return variant.id;
-}
+const addVariant = (size: string, stock: number | null) => t.addVariant(productId, { size, stock });
 
 async function stockOf(variantId: string) {
   const [variant] = await t.db.select().from(productVariants).where(eq(productVariants.id, variantId));
@@ -62,15 +58,14 @@ describe("returnStock", () => {
   it("puts back every line of that order only, and leaves unlimited stock alone", async () => {
     const [limited, unlimited] = [await addVariant("M", 0), await addVariant("L", null)];
     const buyerId = await t.addUser();
-    const addOrder = async (lines: [string, number][]) => {
-      const id = crypto.randomUUID();
-      await t.db.insert(orders).values({ id, shopId, buyerId, pickupCode: id, status: "paid", method: "cash", totalCentavos: 0 });
-      await t.db.insert(orderItems).values(lines.map(([variantId, quantity]) => (
-        { orderId: id, variantId, productId, productName: "Shirt", variantLabel: "M", unitPriceCentavos: 0, quantity })));
-      return id;
-    };
-    const orderId = await addOrder([[limited, 2], [limited, 1], [unlimited, 4]]);
-    await addOrder([[limited, 10]]);
+    const orderId = await t.addOrder(shopId, buyerId, {
+      items: [
+        { variantId: limited, productId, quantity: 2 },
+        { variantId: limited, productId, quantity: 1 },
+        { variantId: unlimited, productId, quantity: 4 },
+      ],
+    });
+    await t.addOrder(shopId, buyerId, { items: [{ variantId: limited, productId, quantity: 10 }] });
 
     await returnStock(t.db, orderId);
     expect(await stockOf(limited)).toBe(3);
@@ -93,21 +88,13 @@ describe("createOrder", () => {
     expect(createOrder(t.db, input)).rejects.toMatchObject({ code });
   const savedOrders = () => t.db.select().from(orders).where(eq(orders.shopId, shopId));
 
-  async function addAccount(ownerShop = shopId, providerId?: string) {
-    if (!providerId) {
-      const name = crypto.randomUUID();
-      [{ id: providerId }] = await t.db.insert(paymentProviders).values({ name, normalizedName: name }).returning();
-    }
-    const [account] = await t.db.insert(paymentAccounts)
-      .values({ shopId: ownerShop, providerId, accountName: "Org", accountNumber: "0900" }).returning();
-    return account;
-  }
+  const addAccount = (ownerShop = shopId, providerId?: string) =>
+    t.addPaymentAccount(ownerShop, providerId ? { providerId } : undefined);
   const transfer = (accountId: string, reference = "abc-123"): Input["payment"] =>
     ({ method: "transfer", accountId, reference, screenshotKey: "key" });
 
   it("saves a paid cash order with prices from the database", async () => {
-    const large = await addVariant("L", null);
-    await t.db.update(productVariants).set({ priceCentavos: 30000, color: "Red" }).where(eq(productVariants.id, large));
+    const large = await t.addVariant(productId, { size: "L", color: "Red", priceCentavos: 30000, stock: null });
     const input = order({ lines: [{ variantId, quantity: 2 }, { variantId: large, quantity: 1 }] });
     await createOrder(t.db, input);
 
@@ -150,10 +137,14 @@ describe("createOrder", () => {
 
   it("refuses a reference already used with the same provider in another shop", async () => {
     const other = await addAccount(await t.addShop());
-    await t.db.insert(orders).values({
-      id: crypto.randomUUID(), shopId: other.shopId, buyerId, pickupCode: crypto.randomUUID(), status: "pending", method: "transfer",
-      totalCentavos: 0, paymentAccountId: other.id, providerId: other.providerId, paidToName: "Org", paidToNumber: "0900",
-      reference: "ABC123", referenceNormalized: "ABC123", screenshotKey: "key",
+    await t.addOrder(other.shopId, buyerId, {
+      overrides: {
+        method: "transfer",
+        paymentAccountId: other.id,
+        providerId: other.providerId,
+        reference: "ABC123",
+        referenceNormalized: "ABC123",
+      },
     });
     const account = await addAccount(shopId, other.providerId);
     await refused(order({ payment: transfer(account.id, "abc 123") }), "reference_used");
