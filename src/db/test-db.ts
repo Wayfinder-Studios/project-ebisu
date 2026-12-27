@@ -45,5 +45,16 @@ export async function createTestDb() {
         .returning();
       return provider.id;
     },
+    async addPaymentAccount(
+      shopId: string,
+      overrides: Partial<typeof schema.paymentAccounts.$inferInsert> = {},
+    ) {
+      const providerId = overrides.providerId ?? await this.addProvider();
+      const [account] = await db
+        .insert(schema.paymentAccounts)
+        .values({ shopId, providerId, accountName: "Org", accountNumber: "0900", ...overrides })
+        .returning();
+      return account;
+    },
   };
 }

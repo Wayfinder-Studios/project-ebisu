@@ -1,7 +1,7 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { beforeAll, describe, expect, it } from "vitest";
 import { hasShopRole } from "@/server/shop-access";
-import { paymentProviders, profiles, shopMembers, shops } from "./schema";
+import { paymentAccounts, paymentProviders, profiles, shopMembers, shops } from "./schema";
 import { createTestDb } from "./test-db";
 
 let t: Awaited<ReturnType<typeof createTestDb>>;
@@ -84,5 +84,16 @@ describe("addProvider", () => {
     expect(rows).toHaveLength(2);
     expect(new Set(rows.map((r) => r.normalizedName)).size).toBe(2);
     for (const row of rows) expect(row.isActive).toBe(true);
+  });
+});
+
+describe("addPaymentAccount", () => {
+  it("creates a payment account with an auto-created provider when none is given", async () => {
+    const shopId = await t.addShop();
+    const account = await t.addPaymentAccount(shopId);
+
+    const [saved] = await t.db.select().from(paymentAccounts).where(eq(paymentAccounts.id, account.id));
+    const [provider] = await t.db.select().from(paymentProviders).where(eq(paymentProviders.id, account.providerId));
+    expect(saved).toMatchObject({ shopId, providerId: provider.id, archivedAt: null });
   });
 });
