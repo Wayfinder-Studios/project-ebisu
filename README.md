@@ -54,6 +54,14 @@ Needs Node 22.14 or newer.
 
 **Image storage.** Set the R2 variables shown in `.env.example` using the dev account. `R2_PUBLIC_URL` is the base URL of the public image bucket; the payment screenshot bucket must remain private. Configure R2 CORS for the app's origin to allow browser `PUT` requests with the `Content-Type` header. In a client upload component, pass the selected file through `prepareImage` before requesting a URL: it converts iOS HEIC/HEIF photos to JPEG and checks the 15 MiB limit. Request the URL using the **prepared** file's type and size, then `PUT` that same file with its exact content type. The shared upload action returns a short-lived URL and an object key. Call `verifyUploadedImage` on the server before saving the key. It checks the stored object's type, signature and 15 MiB size limit; the presigned URL alone does not enforce the size limit. Unused uploads should be removed by a storage cleanup policy.
 
+**Live R2 smoke test.** Run `RUN_R2_SMOKE=1 npm test -- src/server/image-storage.live.test.ts` after configuring the dev R2 buckets and CORS for `http://localhost:3000`. Set `R2_TEST_ORIGIN` if the app uses another origin. The test uploads one temporary PNG to each bucket, checks CORS preflight, verifies and reads both objects, then deletes only its own keys. It is skipped in ordinary test runs. This checks CORS response headers, not a real browser's enforcement; a browser upload still needs a manual check when its UI exists.
+
+For local development, add this CORS policy to **both** dev buckets in Cloudflare R2 (replace the origin if needed):
+
+```json
+[{ "AllowedOrigins": ["http://localhost:3000"], "AllowedMethods": ["GET", "PUT"], "AllowedHeaders": ["Content-Type"] }]
+```
+
 | Command | What it does |
 |---|---|
 | `npm test` | Runs the tests. No database needed. |
