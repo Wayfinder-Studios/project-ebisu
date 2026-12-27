@@ -56,5 +56,12 @@ export async function createTestDb() {
         .returning();
       return account;
     },
+    async addProduct(shopId: string, overrides: Partial<typeof schema.products.$inferInsert> = {}) {
+      const [product] = await db
+        .insert(schema.products)
+        .values({ shopId, name: "Test Product", status: "live", ...overrides })
+        .returning();
+      return product.id;
+    },
   };
 }

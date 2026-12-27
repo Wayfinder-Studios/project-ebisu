@@ -1,7 +1,7 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { beforeAll, describe, expect, it } from "vitest";
 import { hasShopRole } from "@/server/shop-access";
-import { paymentAccounts, paymentProviders, profiles, shopMembers, shops } from "./schema";
+import { paymentAccounts, paymentProviders, products, profiles, shopMembers, shops } from "./schema";
 import { createTestDb } from "./test-db";
 
 let t: Awaited<ReturnType<typeof createTestDb>>;
@@ -104,5 +104,34 @@ describe("addPaymentAccount", () => {
 
     expect(first.providerId).toBe(providerId);
     expect(second.providerId).toBe(providerId);
+  });
+});
+
+describe("addProduct", () => {
+  it("creates a live product by default and applies overrides", async () => {
+    const shopId = await t.addShop();
+    const defaultId = await t.addProduct(shopId);
+    const deadlineAt = new Date(Date.now() + 3_600_000);
+    const customFields = [{ id: "name", label: "Jersey name", required: true }];
+    const preorderId = await t.addProduct(shopId, {
+      name: "Jersey",
+      status: "draft",
+      deadlineAt,
+      preorderStatus: "open",
+      moq: 20,
+      customFields,
+    });
+
+    const [defaultRow] = await t.db.select().from(products).where(eq(products.id, defaultId));
+    const [preorderRow] = await t.db.select().from(products).where(eq(products.id, preorderId));
+    expect(defaultRow).toMatchObject({ shopId, status: "live", deadlineAt: null, preorderStatus: null });
+    expect(preorderRow).toMatchObject({
+      shopId,
+      name: "Jersey",
+      status: "draft",
+      preorderStatus: "open",
+      moq: 20,
+      customFields,
+    });
   });
 });
