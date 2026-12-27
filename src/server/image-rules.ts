@@ -1,6 +1,6 @@
 import { randomUUID } from "node:crypto";
 
-export const MAX_IMAGE_BYTES = 5 * 1024 * 1024;
+export const MAX_IMAGE_BYTES = 15 * 1024 * 1024;
 export const IMAGE_URL_SECONDS = 60;
 
 export type ImagePurpose = "product" | "shop-logo" | "shop-banner" | "payment";

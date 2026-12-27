@@ -23,7 +23,7 @@ export async function requestImageUpload(input: unknown) {
   try {
     return await createImageUpload(purpose, shopId, user.id, type, size);
   } catch (cause) {
-    if (cause instanceof ImageError && cause.code === "invalid_image") return { error: "Image must be 5 MB or smaller." };
+    if (cause instanceof ImageError && cause.code === "invalid_image") return { error: "Image must be 15 MiB or smaller." };
     throw cause;
   }
 }

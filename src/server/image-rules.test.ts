@@ -2,6 +2,7 @@ import { expect, it } from "vitest";
 import { ImageError, MAX_IMAGE_BYTES, checkImage, checkImageKey, createImageKey, matchesImageBytes } from "./image-rules";
 
 it("accepts only supported images within the size limit", () => {
+  expect(MAX_IMAGE_BYTES).toBe(15 * 1024 * 1024);
   for (const type of ["image/jpeg", "image/png", "image/webp"]) expect(() => checkImage(type, MAX_IMAGE_BYTES)).not.toThrow();
   for (const [type, size] of [["image/svg+xml", 100], ["image/png", 0], ["image/png", MAX_IMAGE_BYTES + 1]]) {
     expect(() => checkImage(type as string, size as number)).toThrowError(ImageError);
