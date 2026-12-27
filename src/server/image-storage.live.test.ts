@@ -13,6 +13,7 @@ it.skipIf(process.env.RUN_R2_SMOKE !== "1")("uploads and reads real R2 images wi
   const origin = process.env.R2_TEST_ORIGIN ?? "http://localhost:3000";
   const client = new S3Client({
     region: "auto",
+    requestChecksumCalculation: "WHEN_REQUIRED",
     endpoint: `https://${process.env.R2_ACCOUNT_ID}.r2.cloudflarestorage.com`,
     credentials: { accessKeyId: process.env.R2_ACCESS_KEY_ID!, secretAccessKey: process.env.R2_SECRET_ACCESS_KEY! },
   });
@@ -37,6 +38,11 @@ it.skipIf(process.env.RUN_R2_SMOKE !== "1")("uploads and reads real R2 images wi
         origin: preflight.headers.get("access-control-allow-origin"),
         methods: preflight.headers.get("access-control-allow-methods"),
       });
+
+      const wrongType = await fetch(url, { method: "PUT", headers: { "Content-Type": "image/jpeg", Origin: origin }, body: png });
+      expect(wrongType.ok, "R2 accepted a different content type").toBe(false);
+      const wrongSize = await fetch(url, { method: "PUT", headers: { "Content-Type": "image/png", Origin: origin }, body: Buffer.concat([png, Buffer.from([0])]) });
+      expect(wrongSize.ok, "R2 accepted a different content length").toBe(false);
 
       const upload = await fetch(url, { method: "PUT", headers: { "Content-Type": "image/png", Origin: origin }, body: png });
       expect(upload.ok).toBe(true);

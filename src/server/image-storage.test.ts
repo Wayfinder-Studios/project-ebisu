@@ -4,7 +4,7 @@ import { ImageError, MAX_IMAGE_BYTES, createImageKey } from "./image-rules";
 
 vi.mock("server-only", () => ({}));
 
-const { verifyUploadedImage, publicImageUrl } = await import("./image-storage");
+const { createImageUpload, verifyUploadedImage, publicImageUrl } = await import("./image-storage");
 
 afterEach(() => {
   vi.restoreAllMocks();
@@ -19,6 +19,14 @@ function configure() {
   vi.stubEnv("R2_PRIVATE_BUCKET", "private");
   vi.stubEnv("R2_PUBLIC_URL", "https://images.example.test");
 }
+
+it("signs upload content type and length without an empty-file checksum", async () => {
+  configure();
+  const { url } = await createImageUpload("product", "shop", "staff", "image/png", 100);
+  const signed = new URL(url);
+  expect(signed.searchParams.get("X-Amz-SignedHeaders")).toBe("content-length;content-type;host");
+  expect(signed.searchParams.has("x-amz-checksum-crc32")).toBe(false);
+});
 
 it("verifies uploaded bytes and metadata in the correct bucket", async () => {
   configure();

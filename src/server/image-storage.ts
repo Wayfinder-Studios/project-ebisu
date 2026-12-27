@@ -18,6 +18,7 @@ function config() {
     publicUrl: R2_PUBLIC_URL,
     client: new S3Client({
       region: "auto",
+      requestChecksumCalculation: "WHEN_REQUIRED",
       endpoint: `https://${R2_ACCOUNT_ID}.r2.cloudflarestorage.com`,
       credentials: { accessKeyId: R2_ACCESS_KEY_ID, secretAccessKey: R2_SECRET_ACCESS_KEY },
     }),
@@ -34,8 +35,8 @@ export async function createImageUpload(purpose: ImagePurpose, shopId: string, o
   const storage = config();
   const key = createImageKey(purpose, shopId, ownerId, type);
   const url = await getSignedUrl(storage.client, new PutObjectCommand({
-    Bucket: bucket(purpose, storage), Key: key, ContentType: type,
-  }), { expiresIn: IMAGE_URL_SECONDS });
+    Bucket: bucket(purpose, storage), Key: key, ContentType: type, ContentLength: size,
+  }), { expiresIn: IMAGE_URL_SECONDS, signableHeaders: new Set(["content-type"]) });
   return { key, url, expiresIn: IMAGE_URL_SECONDS, maxBytes: MAX_IMAGE_BYTES };
 }
 
