@@ -13,6 +13,7 @@ export async function createTestDb() {
   await migrate(db, { migrationsFolder: "./drizzle" });
 
   let people = 0;
+  let providers = 0;
   return {
     db,
     async addUser(overrides: Partial<typeof schema.profiles.$inferInsert> = {}) {
@@ -35,6 +36,14 @@ export async function createTestDb() {
       await db.insert(schema.shopMembers).values({
         shopId, userId, role, invitedBy: userId, acceptedAt: new Date(), ...overrides,
       });
+    },
+    async addProvider(overrides: Partial<typeof schema.paymentProviders.$inferInsert> = {}) {
+      const n = ++providers;
+      const [provider] = await db
+        .insert(schema.paymentProviders)
+        .values({ name: `Provider ${n}`, normalizedName: `provider${n}`, ...overrides })
+        .returning();
+      return provider.id;
     },
   };
 }

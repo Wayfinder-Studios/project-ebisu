@@ -1,7 +1,7 @@
 import { and, eq, inArray } from "drizzle-orm";
 import { beforeAll, describe, expect, it } from "vitest";
 import { hasShopRole } from "@/server/shop-access";
-import { profiles, shopMembers, shops } from "./schema";
+import { paymentProviders, profiles, shopMembers, shops } from "./schema";
 import { createTestDb } from "./test-db";
 
 let t: Awaited<ReturnType<typeof createTestDb>>;
@@ -73,5 +73,16 @@ describe("addMember", () => {
       .where(and(eq(shopMembers.shopId, shopId), eq(shopMembers.userId, invitedId)));
     expect(row).toMatchObject({ shopId, userId: invitedId, role: "staff", invitedBy: ownerId, acceptedAt: null });
     expect(await hasShopRole(t.db, invitedId, shopId, "staff")).toBe(false);
+  });
+});
+
+describe("addProvider", () => {
+  it("creates unique active payment providers by default", async () => {
+    const [firstId, secondId] = [await t.addProvider(), await t.addProvider()];
+    const rows = await t.db.select().from(paymentProviders).where(inArray(paymentProviders.id, [firstId, secondId]));
+
+    expect(rows).toHaveLength(2);
+    expect(new Set(rows.map((r) => r.normalizedName)).size).toBe(2);
+    for (const row of rows) expect(row.isActive).toBe(true);
   });
 });
