@@ -52,6 +52,8 @@ Needs Node 22.14 or newer.
 
 **Test accounts.** With `DEV_PASSWORD_SIGNIN=true` in `.env.local`, the sign-in page also shows a password form. The team's test accounts (two admins, two buyers, and an owner and a staff member in each of two test shops) already exist in the dev project; the list and password are in the team's Google Sheet, never in this repo. To add one, create it in the dev Supabase project under Authentication > Users > Add user (tick Auto Confirm User). Email sign-in is on in the dev project only; never turn it on in production, and never set this flag on Vercel.
 
+**Sample data.** Add the eight `SEED_*_EMAIL` entries from the Test accounts sheet to `.env.local` and run `npm run db:seed` to populate shared payment providers, payment accounts, products/variants, and orders in every status for the two test shops. The script is idempotent, never wipes existing rows, and refuses to run in production.
+
 **Image storage.** Set the R2 variables shown in `.env.example` using the dev account. `R2_PUBLIC_URL` is the base URL of the public image bucket; the payment screenshot bucket must remain private. Configure R2 CORS for the app's origin to allow browser `PUT` requests with the `Content-Type` header. Upload inputs must use `accept="image/jpeg,image/png,image/webp"`, not `image/*` or `image/heic`; test the first upload screen on a real iPhone. Request an upload URL using the selected file's type and size, then `PUT` that same file with its exact content type and size. The shared upload action returns a short-lived URL and an object key. The signed URL binds the content type and length, and `verifyUploadedImage` must still run on the server before saving the key to check stored type, signature and the 15 MiB limit. Unused uploads should be removed by a storage cleanup policy.
 
 **Live R2 smoke test.** Run `RUN_R2_SMOKE=1 npm test -- src/server/image-storage.live.test.ts` after configuring the dev R2 buckets and CORS for `http://localhost:3000`. Set `R2_TEST_ORIGIN` if the app uses another origin. The test uploads one temporary PNG to each bucket, checks CORS preflight, verifies and reads both objects, confirms that wrong content types and lengths are rejected, then deletes only its own keys. It is skipped in ordinary test runs. This checks CORS response headers, not a real browser's enforcement; a browser upload still needs a manual check when its UI exists.
@@ -68,6 +70,7 @@ For local development, add this CORS policy to **both** dev buckets in Cloudflar
 | `npm run lint`, `npm run typecheck` | Checks the code |
 | `npm run db:generate` | Creates a migration after a schema change |
 | `npm run db:migrate` | Applies migrations to the database in `.env.local` |
+| `npm run db:seed` | Seeds sample dev data for the test shops and accounts |
 
 Every PR runs all of these checks except `db:migrate`.
 
