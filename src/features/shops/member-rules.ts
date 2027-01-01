@@ -63,11 +63,22 @@ export async function removeMember(db: Db, shopId: string, userId: string) {
 
 /** `userId` must be the signed-in person. Keeps deactivated shops, so their history stays reachable. */
 export async function listMemberShops(db: Db, userId: string) {
-  return db.select({ id: shops.id, name: shops.name, role: shopMembers.role, isActive: shops.isActive })
+  return db
+    .select({ id: shops.id, name: shops.name, logoKey: shops.logoKey, role: shopMembers.role, isActive: shops.isActive })
     .from(shopMembers)
     .innerJoin(shops, eq(shops.id, shopMembers.shopId))
     .where(and(eq(shopMembers.userId, userId), isNotNull(shopMembers.acceptedAt)))
     .orderBy(asc(shops.name));
+}
+
+/** `userId` must be the signed-in person. Returns null when the person isn't an accepted member. */
+export async function getMemberShop(db: Db, shopId: string, userId: string) {
+  const [shop] = await db
+    .select({ id: shops.id, name: shops.name, logoKey: shops.logoKey, role: shopMembers.role, isActive: shops.isActive })
+    .from(shopMembers)
+    .innerJoin(shops, eq(shops.id, shopMembers.shopId))
+    .where(and(eq(shopMembers.shopId, shopId), eq(shopMembers.userId, userId), isNotNull(shopMembers.acceptedAt)));
+  return shop ?? null;
 }
 
 /** `userId` must be the signed-in person. Invitations to deactivated shops don't count. */

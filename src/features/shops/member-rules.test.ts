@@ -3,7 +3,16 @@ import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { profiles, shopMembers } from "@/db/schema";
 import { createTestDb, type TestDb } from "@/db/test-db";
 import { hasShopRole, type ShopRole } from "@/server/shop-access";
-import { acceptInvitation, changeRole, countInvitations, deleteInvitation, inviteMember, listMemberShops, removeMember } from "./member-rules";
+import {
+  acceptInvitation,
+  changeRole,
+  countInvitations,
+  deleteInvitation,
+  getMemberShop,
+  inviteMember,
+  listMemberShops,
+  removeMember,
+} from "./member-rules";
 
 let t: TestDb;
 let shopId: string, owner: string, person: string;
@@ -130,8 +139,20 @@ describe("a person's shop list", () => {
     const closed = await t.addShop({ isActive: false });
     await t.addMember(closed, person, "staff", { invitedBy: owner });
     expect(await listMemberShops(t.db, person)).toEqual([
-      { id: closed, name: "Test Shop", role: "staff", isActive: false },
+      { id: closed, name: "Test Shop", logoKey: null, role: "staff", isActive: false },
     ]);
+  });
+
+  it("loads one shop with the member's role and refuses outsiders or pending invites", async () => {
+    await invite("staff");
+    expect(await getMemberShop(t.db, shopId, owner)).toEqual({
+      id: shopId,
+      name: "Test Shop",
+      logoKey: null,
+      role: "owner",
+      isActive: true,
+    });
+    expect(await getMemberShop(t.db, shopId, person)).toBeNull();
   });
 });
 
