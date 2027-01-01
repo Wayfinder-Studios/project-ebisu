@@ -1,4 +1,4 @@
-import { and, eq, isNotNull, isNull } from "drizzle-orm";
+import { and, asc, count, eq, isNotNull, isNull } from "drizzle-orm";
 import type { Db } from "@/db";
 import { profiles, shopMembers, shops } from "@/db/schema";
 import type { ShopRole } from "@/server/shop-access";
@@ -59,6 +59,24 @@ export async function removeMember(db: Db, shopId: string, userId: string) {
       .returning({ userId: shopMembers.userId });
     if (!removed) throw new MemberError("not_a_member");
   });
+}
+
+/** `userId` must be the signed-in person. Keeps deactivated shops, so their history stays reachable. */
+export async function listMemberShops(db: Db, userId: string) {
+  return db.select({ id: shops.id, name: shops.name, role: shopMembers.role, isActive: shops.isActive })
+    .from(shopMembers)
+    .innerJoin(shops, eq(shops.id, shopMembers.shopId))
+    .where(and(eq(shopMembers.userId, userId), isNotNull(shopMembers.acceptedAt)))
+    .orderBy(asc(shops.name));
+}
+
+/** `userId` must be the signed-in person. Invitations to deactivated shops don't count. */
+export async function countInvitations(db: Db, userId: string) {
+  const [row] = await db.select({ total: count() })
+    .from(shopMembers)
+    .innerJoin(shops, eq(shops.id, shopMembers.shopId))
+    .where(and(eq(shopMembers.userId, userId), isNull(shopMembers.acceptedAt), eq(shops.isActive, true)));
+  return row.total;
 }
 
 function isRow(shopId: string, userId: string) {
