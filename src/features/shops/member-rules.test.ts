@@ -3,7 +3,16 @@ import { beforeAll, beforeEach, describe, expect, it } from "vitest";
 import { profiles, shopMembers } from "@/db/schema";
 import { createTestDb, type TestDb } from "@/db/test-db";
 import { hasShopRole, type ShopRole } from "@/server/shop-access";
-import { acceptInvitation, changeRole, deleteInvitation, inviteMember, removeMember } from "./member-rules";
+import {
+  acceptInvitation,
+  changeRole,
+  countInvitations,
+  deleteInvitation,
+  getMemberShop,
+  inviteMember,
+  listMemberShops,
+  removeMember,
+} from "./member-rules";
 
 let t: TestDb;
 let shopId: string, owner: string, person: string;
@@ -108,5 +117,58 @@ describe("members", () => {
     await refused(changeRole(t.db, shopId, person, "owner"), "not_a_member");
     await refused(removeMember(t.db, shopId, person), "not_a_member");
     expect(await roleOf(person, otherShop)).toBe("staff");
+  });
+});
+
+describe("a person's shop list", () => {
+  it("lists accepted shops by name with the role held in each", async () => {
+    const other = await t.addShop({ name: "Aardvark Org" });
+    await t.addMember(other, owner, "staff");
+    const shops = await listMemberShops(t.db, owner);
+    expect(shops.map((s) => [s.id, s.role])).toEqual([[other, "staff"], [shopId, "owner"]]);
+  });
+
+  it("leaves out invitations and other people's shops", async () => {
+    await invite();
+    const stranger = await t.addUser();
+    await t.addMember(await t.addShop(), stranger, "owner");
+    expect(await listMemberShops(t.db, person)).toEqual([]);
+  });
+
+  it("keeps deactivated shops so staff can still reach their history", async () => {
+    const closed = await t.addShop({ isActive: false });
+    await t.addMember(closed, person, "staff", { invitedBy: owner });
+    expect(await listMemberShops(t.db, person)).toEqual([
+      { id: closed, name: "Test Shop", logoKey: null, role: "staff", isActive: false },
+    ]);
+  });
+
+  it("loads one shop with the member's role and refuses outsiders or pending invites", async () => {
+    await invite("staff");
+    expect(await getMemberShop(t.db, shopId, owner)).toEqual({
+      id: shopId,
+      name: "Test Shop",
+      logoKey: null,
+      role: "owner",
+      isActive: true,
+    });
+    expect(await getMemberShop(t.db, shopId, person)).toBeNull();
+  });
+});
+
+describe("pending invitation count", () => {
+  it("counts only invitations not yet accepted", async () => {
+    await invite();
+    const other = await t.addShop();
+    await t.addMember(other, person, "owner", { invitedBy: owner, acceptedAt: null });
+    expect(await countInvitations(t.db, person)).toBe(2);
+    await acceptInvitation(t.db, shopId, person);
+    expect(await countInvitations(t.db, person)).toBe(1);
+  });
+
+  it("ignores invitations to deactivated shops", async () => {
+    const closed = await t.addShop({ isActive: false });
+    await t.addMember(closed, person, "staff", { invitedBy: owner, acceptedAt: null });
+    expect(await countInvitations(t.db, person)).toBe(0);
   });
 });
